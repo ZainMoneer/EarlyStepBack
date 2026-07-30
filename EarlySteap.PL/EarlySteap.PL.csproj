@@ -18,19 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="EarlyStep.BLL\EarlyStep.BLL.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Remove="EarlyStep.BLL\**" />
-    <Compile Remove="EarlyStep.Contracts\**" />
-    <Compile Remove="EarlyStep.DAL\**" />
-    <Content Remove="EarlyStep.BLL\**" />
-    <Content Remove="EarlyStep.Contracts\**" />
-    <Content Remove="EarlyStep.DAL\**" />
-    <None Remove="EarlyStep.BLL\**" />
-    <None Remove="EarlyStep.Contracts\**" />
-    <None Remove="EarlyStep.DAL\**" />
+    <ProjectReference Include="..\EarlyStep.BLL\EarlyStep.BLL.csproj" />
   </ItemGroup>
 
 </Project>
