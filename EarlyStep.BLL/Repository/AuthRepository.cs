@@ -39,7 +39,7 @@ public class AuthRepository : IAuthRepository
             return false;
 
         // تحقق إن الرول المطلوب موجود من الأساس (مسموح بيه)
-        var allowedRoles = new[] { "ولي أمر", "معلم", "أخصائي" };
+        var allowedRoles = new[] { "ولي أمر", "معلم/ة", "أخصائي/ة" };
         if (!allowedRoles.Contains(register.Role))
             return false;
 

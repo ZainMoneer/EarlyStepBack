@@ -80,6 +80,8 @@ public class TokenRepository : ITokenService
 
         return new AuthResponse
             {
+            Id = user.Id,
+            FullName = user.FullName,
             AccessToken = accessToken
             };
         }

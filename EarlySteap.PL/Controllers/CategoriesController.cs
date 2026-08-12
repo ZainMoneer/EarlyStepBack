@@ -24,7 +24,7 @@ public class CategoriesController : ControllerBase
         }
 
     [HttpPost]
-    [Authorize(Roles = "أخصائي")]
+    [Authorize(Roles = "أخصائي/ة")]
     public async Task<IActionResult> Create([FromBody] CreateCategoryRequest request, CancellationToken cancellationToken)
         {
         if (string.IsNullOrWhiteSpace(request.Name))

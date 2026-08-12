@@ -1,14 +1,19 @@
 ﻿namespace EarlyStep.DAL.Model;
 
+public enum Gender
+    {
+    ولد,
+    بنت
+    }
+
 public class Child
     {
     public Guid Id { get; set; }
 
-   
+
     public string FullName { get; set; }
     public DateTime BirthDate { get; set; }
-
-    public string Gender { get; set; }
+    public Gender Gender { get; set; }
 
     public Guid ParentId { get; set; }
     public ApplicationUser Parent { get; set; }

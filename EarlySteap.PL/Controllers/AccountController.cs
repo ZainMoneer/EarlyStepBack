@@ -1,5 +1,6 @@
 ﻿using EarlyStep.BLL.Interfaces;
 using EarlyStep.Contracts.DTOS.Requests.AccountRequests;
+using EarlyStep.Contracts.DTOS.Responses.AccountResponses;
 using EarlyStep.DAL.Model;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -77,7 +78,11 @@ public class AuthController : ControllerBase
             Confirm Email
         </a>");
 
-        return Ok("Registered successfully.");
+        return Ok(new AuthResponse
+            {
+            Id = user.Id,
+            FullName = user.FullName
+            });
         }
 
 

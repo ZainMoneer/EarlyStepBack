@@ -3,6 +3,7 @@ using EarlyStep.BLL.Repository;
 using EarlyStep.BLL.Utility;
 using EarlyStep.DAL.Data;
 using EarlyStep.DAL.Model;
+using EarlySteap.PL.Hubs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -24,7 +25,13 @@ builder.Services.AddCors(options =>
 });
 
 // Controllers
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        // عشان الـ enums (زي Gender) تطلع بالـ JSON كنص ("Male") مش رقم (0)
+        options.JsonSerializerOptions.Converters.Add(
+            new System.Text.Json.Serialization.JsonStringEnumConverter());
+    });
 
 // Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -70,20 +77,62 @@ builder.Services
                 Encoding.UTF8.GetBytes(builder.Configuration["JWT:Key"]!)
             )
             };
+
+        // SignalR can't set an Authorization header on the websocket handshake,
+        // so it sends the token as ?access_token=... instead.
+        options.Events = new JwtBearerEvents
+            {
+            OnMessageReceived = context =>
+                {
+                var accessToken = context.Request.Query["access_token"];
+
+                if (!string.IsNullOrEmpty(accessToken) &&
+                    context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                    {
+                    context.Token = accessToken;
+                    }
+
+                return Task.CompletedTask;
+                }
+            };
     });
 
 // Authorization
 builder.Services.AddAuthorization();
 
+// SignalR
+builder.Services.AddSignalR();
+
 // Dependency Injection
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<ITokenService, TokenRepository>();
 builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+builder.Services.AddScoped<IChatRepository, ChatRepository>();
+builder.Services.AddScoped<IChildRepository, ChildRepository>();
 builder.Services.AddTransient<IEmailSender, EmailSenderService>();
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.OpenApiSecurityScheme
+        {
+        Name = "Authorization",
+        Type = Microsoft.OpenApi.SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = Microsoft.OpenApi.ParameterLocation.Header,
+        Description = "حط التوكن هون بس (بدون كلمة Bearer)، مثال: eyJhbGciOi..."
+        });
+
+    options.AddSecurityRequirement(_ => new Microsoft.OpenApi.OpenApiSecurityRequirement
+        {
+            {
+            new Microsoft.OpenApi.OpenApiSecuritySchemeReference("Bearer", null),
+            new List<string>()
+            }
+        });
+});
 
 var app = builder.Build();
 
@@ -103,6 +152,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<ChatHub>("/hubs/chat");
 
 app.MapGet("/", () => "EarlySteap API is running ✅");
 
