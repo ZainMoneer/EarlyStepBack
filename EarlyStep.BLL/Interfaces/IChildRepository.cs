@@ -5,6 +5,7 @@ namespace EarlyStep.BLL.Interfaces;
 
 public interface IChildRepository
     {
+    // CRUD  , Create Update Delete Read
     Task<List<ChildResponse>> GetMyChildrenAsync(Guid parentId, CancellationToken cancellationToken = default);
 
     Task<ChildResponse> CreateAsync(Guid parentId, CreateChildRequest request, CancellationToken cancellationToken = default);
@@ -13,6 +14,21 @@ public interface IChildRepository
 
     Task<bool> DeleteAsync(Guid childId, Guid parentId, CancellationToken cancellationToken = default);
 
-    Task<ChildOverviewResponse?> GetOverviewAsync(Guid childId, Guid requesterId, CancellationToken cancellationToken = default);
+
+    // بيانات الطفل + أعداد الملخص
+    Task<ChildDetailsResponse?> GetByIdAsync(Guid childId, Guid parentId, CancellationToken cancellationToken = default);
+
+
+    // تقارير الطفل
+    Task<ChildReportsResponse> GetReportsAsync(Guid childId, CancellationToken cancellationToken = default);
+
+    Task<ReportDetailsResponse?> GetReportDetailsAsync(Guid childId, Guid reportId, CancellationToken cancellationToken = default);
+
+
+    // actvity
+    Task<ChildActivitiesResponse> GetAssignedGamesAsync(Guid childId, CancellationToken cancellationToken = default);
+
+    Task<ChildActivitiesResponse> GetAssignedTestsAsync(Guid childId, CancellationToken cancellationToken = default);
     }
-// CRUD 
+
+

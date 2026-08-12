@@ -68,6 +68,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .HasForeignKey(c => c.SpecialistId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Entity<Child>()
+            .Property(c => c.Gender)
+            .HasConversion<string>();
+
         // =====================================================
         // Activities
         // =====================================================
@@ -75,10 +79,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
         // كل نشاط (لعبة/اختبار) مرتبط بتصنيف واحد
         // والتصنيف الواحد فيه عدة أنشطة
         builder.Entity<Activity>()
-            .HasOne(a => a.Category)
-            .WithMany(c => c.Activities)
-            .HasForeignKey(a => a.CategoryId)
-            .OnDelete(DeleteBehavior.Restrict);
+                .HasOne(a => a.Category)
+                .WithMany(c => c.Activities)
+                .HasForeignKey(a => a.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
 
         // الـ Slug هو اللي بيربط الفرونت باللعبة الفعلية، لازم يكون فريد
         builder.Entity<Activity>()

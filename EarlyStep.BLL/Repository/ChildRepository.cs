@@ -17,7 +17,11 @@ public class ChildRepository : IChildRepository
         _context = context;
         }
 
-    public async Task<ChildResponse> CreateAsync(Guid parentId, CreateChildRequest request, CancellationToken cancellationToken = default)
+
+    public async Task<ChildResponse> CreateAsync(
+        Guid parentId,
+        CreateChildRequest request,
+        CancellationToken cancellationToken = default)
         {
         var child = new Child
             {
@@ -29,12 +33,16 @@ public class ChildRepository : IChildRepository
             };
 
         _context.Children.Add(child);
+
         await _context.SaveChangesAsync(cancellationToken);
 
         return ToResponse(child);
         }
 
-    public async Task<List<ChildResponse>> GetMyChildrenAsync(Guid parentId, CancellationToken cancellationToken = default)
+
+    public async Task<List<ChildResponse>> GetMyChildrenAsync(
+        Guid parentId,
+        CancellationToken cancellationToken = default)
         {
         var children = await _context.Children
             .AsNoTracking()
@@ -42,13 +50,22 @@ public class ChildRepository : IChildRepository
             .OrderBy(c => c.FullName)
             .ToListAsync(cancellationToken);
 
-        return children.Select(ToResponse).ToList();
+        return children
+      .Select(child => ToResponse(child))
+      .ToList();
         }
 
-    public async Task<ChildResponse?> UpdateAsync(Guid childId, Guid parentId, UpdateChildRequest request, CancellationToken cancellationToken = default)
+
+    public async Task<ChildResponse?> UpdateAsync(
+        Guid childId,
+        Guid parentId,
+        UpdateChildRequest request,
+        CancellationToken cancellationToken = default)
         {
         var child = await _context.Children
-            .FirstOrDefaultAsync(c => c.Id == childId, cancellationToken);
+            .FirstOrDefaultAsync(
+                c => c.Id == childId,
+                cancellationToken);
 
         if (child is null || child.ParentId != parentId)
             return null;
@@ -67,71 +84,177 @@ public class ChildRepository : IChildRepository
         return ToResponse(child);
         }
 
-    public async Task<bool> DeleteAsync(Guid childId, Guid parentId, CancellationToken cancellationToken = default)
+
+    public async Task<bool> DeleteAsync(
+        Guid childId,
+        Guid parentId,
+        CancellationToken cancellationToken = default)
         {
         var child = await _context.Children
-            .FirstOrDefaultAsync(c => c.Id == childId, cancellationToken);
+            .FirstOrDefaultAsync(
+                c => c.Id == childId,
+                cancellationToken);
 
         if (child is null || child.ParentId != parentId)
             return false;
 
         _context.Children.Remove(child);
+
         await _context.SaveChangesAsync(cancellationToken);
 
         return true;
         }
 
-    public async Task<ChildOverviewResponse?> GetOverviewAsync(Guid childId, Guid requesterId, CancellationToken cancellationToken = default)
+    // هون لما نضعط على طفل برجع كل بياناته
+
+    public async Task<ChildDetailsResponse?> GetByIdAsync(
+        Guid childId,
+        Guid parentId,
+        CancellationToken cancellationToken = default)
         {
         var child = await _context.Children
             .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == childId, cancellationToken);
+            .FirstOrDefaultAsync(
+                c => c.Id == childId &&
+                     c.ParentId == parentId,
+                cancellationToken);
 
+        if (child is null)
+            return null;
 
-        var hasInitialAssessment = await _context.InitialAssessments
-            .AnyAsync(ia => ia.ChildId == childId, cancellationToken);
+        var gamesCount = await _context.TrainingPlanActivities
+            .CountAsync(
+                tpa =>
+                    tpa.TrainingPlan.ChildId == childId &&
+                    tpa.Activity.Type == ActivityType.ألعاب,
+                cancellationToken);
+
+        var testsCount = await _context.TrainingPlanActivities
+            .CountAsync(
+                tpa =>
+                    tpa.TrainingPlan.ChildId == childId &&
+                    tpa.Activity.Type == ActivityType.اختبارات,
+                cancellationToken);
 
         var reportsCount = await _context.Reports
-            .CountAsync(r => r.ChildId == childId, cancellationToken);
+            .CountAsync(
+                r => r.ChildId == childId,
+                cancellationToken);
 
-        var initialAssessmentActivityIds = await _context.InitialAssessmentActivities
-            .Where(iaa => iaa.InitialAssessment!.ChildId == childId)
-            .Select(iaa => iaa.ActivityId)
-            .ToListAsync(cancellationToken);
 
-        var trainingPlanActivityIds = await _context.ActivityAttempts
-            .Where(a => a.TrainingPlanActivity.TrainingPlan.ChildId == childId)
-            .Select(a => a.TrainingPlanActivity.ActivityId)
-            .ToListAsync(cancellationToken);
-
-        var attemptedActivityIds = initialAssessmentActivityIds
-            .Union(trainingPlanActivityIds)
-            .Distinct()
-            .ToList();
-
-        var attemptedActivities = await _context.Activities
-            .Where(a => attemptedActivityIds.Contains(a.Id))
-            .Select(a => new { a.Type, a.CategoryId })
-            .ToListAsync(cancellationToken);
-
-        return new ChildOverviewResponse
+        return new ChildDetailsResponse
             {
             Id = child.Id,
             FullName = child.FullName,
             Age = AgeCalculator.CalculateAge(child.BirthDate),
             Gender = child.Gender,
-            HasInitialAssessment = hasInitialAssessment,
-            ReportsCount = reportsCount,
-            TestsCompletedCount = attemptedActivities.Count(a => a.Type == ActivityType.اختبارات),
-            GamesCompletedCount = attemptedActivities.Count(a => a.Type == ActivityType.ألعاب),
+
+            GamesCount = gamesCount,
+            TestsCount = testsCount,
+
+            ReportsCount = reportsCount
             };
         }
 
-    private static ChildResponse ToResponse(Child child) => new()
+
+    public async Task<ChildActivitiesResponse> GetAssignedGamesAsync(
+    Guid childId,
+    CancellationToken cancellationToken = default)
         {
-        Id = child.Id,
-        FullName = child.FullName,
-        Age = AgeCalculator.CalculateAge(child.BirthDate),
-        Gender = child.Gender,
-        };
+        var games = await _context.TrainingPlanActivities
+            .AsNoTracking()
+            .Where(tpa =>
+                tpa.TrainingPlan.ChildId == childId &&
+                tpa.Activity.Type == ActivityType.ألعاب)
+            .OrderByDescending(tpa => tpa.AssignedAt)
+            .Select(tpa => new ChildActivityResponse
+                {
+                Id = tpa.ActivityId,
+                Title = tpa.Activity.Title
+                })
+            .ToListAsync(cancellationToken);
+
+        return new ChildActivitiesResponse
+            {
+            Count = games.Count,
+            Activities = games
+            };
+        }
+    public async Task<ChildActivitiesResponse> GetAssignedTestsAsync(
+    Guid childId,
+    CancellationToken cancellationToken = default)
+        {
+        var tests = await _context.TrainingPlanActivities
+            .AsNoTracking()
+            .Where(tpa =>
+                tpa.TrainingPlan.ChildId == childId &&
+                tpa.Activity.Type == ActivityType.اختبارات)
+            .OrderByDescending(tpa => tpa.AssignedAt)
+            .Select(tpa => new ChildActivityResponse
+                {
+                Id = tpa.ActivityId,
+                Title = tpa.Activity.Title
+                })
+            .ToListAsync(cancellationToken);
+
+        return new ChildActivitiesResponse
+            {
+            Count = tests.Count,
+            Activities = tests
+            };
+        }
+    public async Task<ChildReportsResponse> GetReportsAsync(
+    Guid childId,
+    CancellationToken cancellationToken = default)
+        {
+        var reports = await _context.Reports
+            .AsNoTracking()
+            .Where(r => r.ChildId == childId)
+            .OrderByDescending(r => r.CreatedAt)
+            .Select(r => new ChildReportItemResponse
+                {
+                Id = r.Id,
+                Title = r.Title
+                })
+            .ToListAsync(cancellationToken);
+
+        return new ChildReportsResponse
+            {
+            Count = reports.Count,
+            Reports = reports
+            };
+        }
+    public async Task<ReportDetailsResponse?> GetReportDetailsAsync(
+    Guid childId,
+    Guid reportId,
+    CancellationToken cancellationToken = default)
+        {
+        return await _context.Reports
+            .AsNoTracking()
+            .Where(r =>
+                r.Id == reportId &&
+                r.ChildId == childId)
+            .Select(r => new ReportDetailsResponse
+                {
+                Id = r.Id,
+                Title = r.Title,
+                Weaknesses = r.Weaknesses,
+                Recommendations = r.Recommendations,
+                CreatedAt = r.CreatedAt
+                })
+            .FirstOrDefaultAsync(cancellationToken);
+        }
+
+    private static ChildResponse ToResponse(Child child)
+        {
+        return new ChildResponse
+            {
+            Id = child.Id,
+            FullName = child.FullName,
+            Age = AgeCalculator.CalculateAge(child.BirthDate),
+            Gender = child.Gender,
+            ParentId = child.ParentId
+            };
+
+        }
     }
