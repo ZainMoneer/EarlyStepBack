@@ -1,9 +1,9 @@
+using EarlySteap.PL.Hubs;
 using EarlyStep.BLL.Interfaces;
 using EarlyStep.BLL.Repository;
 using EarlyStep.BLL.Utility;
 using EarlyStep.DAL.Data;
 using EarlyStep.DAL.Model;
-using EarlySteap.PL.Hubs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
@@ -28,7 +28,6 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
-        // عشان الـ enums (زي Gender) تطلع بالـ JSON كنص ("Male") مش رقم (0)
         options.JsonSerializerOptions.Converters.Add(
             new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
@@ -84,15 +83,15 @@ builder.Services
             {
             OnMessageReceived = context =>
                 {
-                var accessToken = context.Request.Query["access_token"];
+                    var accessToken = context.Request.Query["access_token"];
 
-                if (!string.IsNullOrEmpty(accessToken) &&
-                    context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
-                    {
-                    context.Token = accessToken;
-                    }
+                    if (!string.IsNullOrEmpty(accessToken) &&
+                        context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                        {
+                        context.Token = accessToken;
+                        }
 
-                return Task.CompletedTask;
+                    return Task.CompletedTask;
                 }
             };
     });
@@ -110,6 +109,8 @@ builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IChildRepository, ChildRepository>();
 builder.Services.AddTransient<IEmailSender, EmailSenderService>();
+builder.Services.AddScoped<ISuperAdminRepository, SuperAdminRepository>();
+builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();
@@ -135,6 +136,20 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+    {
+    var services = scope.ServiceProvider;
+
+    var userManager =
+        services.GetRequiredService<UserManager<ApplicationUser>>();
+
+    var roleManager =
+        services.GetRequiredService<RoleManager<ApplicationRole>>();
+
+    await IdentitySeeder.SeedAsync(
+        userManager,
+        roleManager);
+    }
 
 //if (app.Environment.IsDevelopment())
 //    {

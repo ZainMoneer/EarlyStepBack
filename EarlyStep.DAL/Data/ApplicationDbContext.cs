@@ -40,6 +40,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
 
     public DbSet<Message> Messages { get; set; }
 
+    public DbSet<ActivityQuestion> ActivityQuestions { get; set; }
+
+    public DbSet<ActivityOption> ActivityOptions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -234,5 +237,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .WithMany(u => u.MessagesReceived)
             .HasForeignKey(m => m.ReceiverId)
             .OnDelete(DeleteBehavior.Restrict);
+
+
+        builder.Entity<ActivityQuestion>()
+    .HasOne(x => x.Activity)
+    .WithMany(x => x.Questions)
+    .HasForeignKey(x => x.ActivityId)
+    .OnDelete(DeleteBehavior.Cascade);
+
+
+        builder.Entity<ActivityOption>()
+            .HasOne(x => x.Question)
+            .WithMany(x => x.Options)
+            .HasForeignKey(x => x.QuestionId)
+            .OnDelete(DeleteBehavior.Cascade);
         }
     }
