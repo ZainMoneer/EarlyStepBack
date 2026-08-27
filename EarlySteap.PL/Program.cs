@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -73,8 +74,10 @@ builder.Services
             ValidAudience = builder.Configuration["JWT:Audience"],
 
             IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(builder.Configuration["JWT:Key"]!)
-            )
+          Encoding.UTF8.GetBytes(builder.Configuration["JWT:Key"]!)
+      ),
+
+            RoleClaimType = ClaimTypes.Role
             };
 
         // SignalR can't set an Authorization header on the websocket handshake,
@@ -111,6 +114,8 @@ builder.Services.AddScoped<IChildRepository, ChildRepository>();
 builder.Services.AddTransient<IEmailSender, EmailSenderService>();
 builder.Services.AddScoped<ISuperAdminRepository, SuperAdminRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
+builder.Services.AddScoped<IActivityRepository, ActivityRepository>();
+
 
 // Swagger
 builder.Services.AddEndpointsApiExplorer();

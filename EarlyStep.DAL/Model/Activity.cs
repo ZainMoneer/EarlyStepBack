@@ -21,7 +21,7 @@ public class Activity
     public Guid CategoryId { get; set; }
     public Category Category { get; set; }
 
-    public int QuestionCount { get; set; }
+    public int? QuestionCount { get; set; }
 
     public Guid CreatedById { get; set; }
     public ApplicationUser CreatedBy { get; set; }

@@ -40,7 +40,7 @@ namespace EarlyStep.DAL.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
-                    b.Property<int>("QuestionCount")
+                    b.Property<int?>("QuestionCount")
                         .HasColumnType("int");
 
                     b.Property<string>("Slug")
@@ -61,7 +61,8 @@ namespace EarlyStep.DAL.Migrations
                     b.HasIndex("CreatedById");
 
                     b.HasIndex("Slug")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Activities");
                 });
@@ -120,7 +121,7 @@ namespace EarlyStep.DAL.Migrations
 
                     b.HasIndex("QuestionId");
 
-                    b.ToTable("ActivityOption");
+                    b.ToTable("ActivityOptions");
                 });
 
             modelBuilder.Entity("EarlyStep.DAL.Model.ActivityQuestion", b =>
@@ -140,7 +141,7 @@ namespace EarlyStep.DAL.Migrations
 
                     b.HasIndex("ActivityId");
 
-                    b.ToTable("ActivityQuestion");
+                    b.ToTable("ActivityQuestions");
                 });
 
             modelBuilder.Entity("EarlyStep.DAL.Model.ApplicationRole", b =>

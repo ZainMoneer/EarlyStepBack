@@ -24,5 +24,5 @@ public interface IAdminRepository
         CancellationToken cancellationToken = default);
 
 
-
+   
     }

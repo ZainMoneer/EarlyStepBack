@@ -7,6 +7,7 @@ namespace EarlySteap.PL.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Admin,SuperAdmin")]
 public class CategoriesController : ControllerBase
     {
     private readonly ICategoryRepository _categoryRepository;
@@ -24,7 +25,6 @@ public class CategoriesController : ControllerBase
         }
 
     [HttpPost]
-    [Authorize(Roles = "أخصائي/ة")]
     public async Task<IActionResult> Create([FromBody] CreateCategoryRequest request, CancellationToken cancellationToken)
         {
         if (string.IsNullOrWhiteSpace(request.Name))

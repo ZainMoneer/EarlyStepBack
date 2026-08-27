@@ -8,5 +8,5 @@
 
     public Guid CategoryId { get; set; }
 
-    public int QuestionCount { get; set; }
+    public int? QuestionCount { get; set; }
     }

@@ -1,6 +1,7 @@
 ﻿using EarlyStep.DAL.Model;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection.Emit;
 
 namespace EarlyStep.DAL.Data;
 
@@ -251,5 +252,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .WithMany(x => x.Options)
             .HasForeignKey(x => x.QuestionId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<Activity>()
+      .HasIndex(x => x.Slug)
+      .IsUnique()
+      .HasFilter("[IsDeleted] = 0");
         }
     }
