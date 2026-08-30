@@ -16,9 +16,11 @@ public class CategoryRepository : ICategoryRepository
         _context = context;
         }
 
-    public async Task<List<CategoryResponse>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<List<CategoryResponse>> GetAllAsync(
+        CancellationToken cancellationToken = default)
         {
         return await _context.Categories
+            .Where(c => !c.IsDeleted)
             .OrderBy(c => c.Name)
             .Select(c => new CategoryResponse
                 {
@@ -27,7 +29,6 @@ public class CategoryRepository : ICategoryRepository
                 })
             .ToListAsync(cancellationToken);
         }
-
     public async Task<CategoryResponse> CreateAsync(CreateCategoryRequest request, CancellationToken cancellationToken = default)
         {
         var category = new Category
@@ -44,5 +45,51 @@ public class CategoryRepository : ICategoryRepository
             Id = category.Id,
             Name = category.Name
             };
+        }
+
+
+    public async Task<CategoryResponse?> UpdateAsync(
+    Guid id,
+    UpdateCategoryRequest request,
+    CancellationToken cancellationToken = default)
+        {
+        var category = await _context.Categories
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+        if (category == null)
+            return null;
+
+        category.Name = request.Name;
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return new CategoryResponse
+            {
+            Id = category.Id,
+            Name = category.Name
+            };
+        }
+
+    public async Task<bool> DeleteAsync(
+      Guid id,
+      CancellationToken cancellationToken = default)
+        {
+        var category = await _context.Categories
+            .Include(c => c.Activities)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+        if (category == null)
+            return false;
+
+        category.IsDeleted = true;
+
+        foreach (var activity in category.Activities)
+            {
+            activity.IsDeleted = true;
+            }
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return true;
         }
     }

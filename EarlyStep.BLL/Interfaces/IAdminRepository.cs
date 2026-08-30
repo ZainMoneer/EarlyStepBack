@@ -1,6 +1,5 @@
 ﻿using EarlyStep.Contracts.DTOS.Requests.AdminRequests;
 using EarlyStep.Contracts.DTOS.Responses.AdminResponses;
-
 namespace EarlyStep.BLL.Interfaces;
 
 public interface IAdminRepository
@@ -24,5 +23,5 @@ public interface IAdminRepository
         CancellationToken cancellationToken = default);
 
 
-   
+
     }

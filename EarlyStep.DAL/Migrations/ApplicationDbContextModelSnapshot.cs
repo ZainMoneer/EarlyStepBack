@@ -101,29 +101,6 @@ namespace EarlyStep.DAL.Migrations
                     b.ToTable("ActivityAttempts");
                 });
 
-            modelBuilder.Entity("EarlyStep.DAL.Model.ActivityOption", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<bool>("IsCorrect")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("OptionText")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<Guid>("QuestionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("QuestionId");
-
-                    b.ToTable("ActivityOptions");
-                });
-
             modelBuilder.Entity("EarlyStep.DAL.Model.ActivityQuestion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -133,7 +110,17 @@ namespace EarlyStep.DAL.Migrations
                     b.Property<Guid>("ActivityId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<string>("QuestionImageUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("QuestionText")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -254,6 +241,9 @@ namespace EarlyStep.DAL.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -354,12 +344,6 @@ namespace EarlyStep.DAL.Migrations
                     b.Property<Guid>("InitialAssessmentId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int>("ResponseTimeSeconds")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Score")
-                        .HasColumnType("int");
-
                     b.Property<int>("WrongAnswers")
                         .HasColumnType("int");
 
@@ -370,6 +354,25 @@ namespace EarlyStep.DAL.Migrations
                     b.HasIndex("InitialAssessmentId");
 
                     b.ToTable("InitialAssessmentActivities");
+                });
+
+            modelBuilder.Entity("EarlyStep.DAL.Model.InitialAssessmentConfig", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
+
+                    b.ToTable("InitialAssessmentConfigs");
                 });
 
             modelBuilder.Entity("EarlyStep.DAL.Model.Message", b =>
@@ -406,6 +409,40 @@ namespace EarlyStep.DAL.Migrations
                     b.HasIndex("SenderId");
 
                     b.ToTable("Messages");
+                });
+
+            modelBuilder.Entity("EarlyStep.DAL.Model.QuestionOption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("CorrectOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OptionImageUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("OptionText")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PairKey")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionId");
+
+                    b.ToTable("QuestionOptions");
                 });
 
             modelBuilder.Entity("EarlyStep.DAL.Model.Report", b =>
@@ -661,17 +698,6 @@ namespace EarlyStep.DAL.Migrations
                     b.Navigation("TrainingPlanActivity");
                 });
 
-            modelBuilder.Entity("EarlyStep.DAL.Model.ActivityOption", b =>
-                {
-                    b.HasOne("EarlyStep.DAL.Model.ActivityQuestion", "Question")
-                        .WithMany("Options")
-                        .HasForeignKey("QuestionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Question");
-                });
-
             modelBuilder.Entity("EarlyStep.DAL.Model.ActivityQuestion", b =>
                 {
                     b.HasOne("EarlyStep.DAL.Model.Activity", "Activity")
@@ -750,6 +776,17 @@ namespace EarlyStep.DAL.Migrations
                     b.Navigation("InitialAssessment");
                 });
 
+            modelBuilder.Entity("EarlyStep.DAL.Model.InitialAssessmentConfig", b =>
+                {
+                    b.HasOne("EarlyStep.DAL.Model.Activity", "Activity")
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Activity");
+                });
+
             modelBuilder.Entity("EarlyStep.DAL.Model.Message", b =>
                 {
                     b.HasOne("EarlyStep.DAL.Model.Conversation", "Conversation")
@@ -775,6 +812,17 @@ namespace EarlyStep.DAL.Migrations
                     b.Navigation("Receiver");
 
                     b.Navigation("Sender");
+                });
+
+            modelBuilder.Entity("EarlyStep.DAL.Model.QuestionOption", b =>
+                {
+                    b.HasOne("EarlyStep.DAL.Model.ActivityQuestion", "Question")
+                        .WithMany("Options")
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Question");
                 });
 
             modelBuilder.Entity("EarlyStep.DAL.Model.Report", b =>

@@ -10,10 +10,8 @@ public class InitialAssessmentActivity
     public Guid ActivityId { get; set; }
     public Activity? Activity { get; set; }
 
-    public int Score { get; set; }
     public int CorrectAnswers { get; set; }
     public int WrongAnswers { get; set; }
-    public int ResponseTimeSeconds { get; set; }
 
     }
 /*يعني:

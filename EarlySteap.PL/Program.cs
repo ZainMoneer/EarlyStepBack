@@ -115,6 +115,7 @@ builder.Services.AddTransient<IEmailSender, EmailSenderService>();
 builder.Services.AddScoped<ISuperAdminRepository, SuperAdminRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<IActivityRepository, ActivityRepository>();
+//builder.Services.AddScoped<IInitialAssessmentRepository, InitialAssessmentRepository>();
 
 
 // Swagger

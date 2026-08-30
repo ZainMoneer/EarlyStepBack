@@ -5,7 +5,7 @@ public enum ActivityType
     ألعاب,
     اختبارات
     }
-
+// جدول بمثل جميع الاختبارات والالعاب داخل النظام
 public class Activity
     {
     public Guid Id { get; set; }

@@ -1,60 +1,39 @@
-﻿
-using EarlyStep.Contracts.DTOS.Requests.AdminRequests;
+﻿using EarlyStep.Contracts.DTOS.Requests.ActivityRequests;
+using EarlyStep.Contracts.DTOS.Responses.ActivityResponses;
 using EarlyStep.Contracts.DTOS.Responses.AdminResponses;
 using EarlyStep.Contracts.DTOS.Responses.CategoryResponses;
+using EarlyStep.DAL.Model;
 
 namespace EarlyStep.BLL.Interfaces;
 
 public interface IActivityRepository
     {
-
-    Task<List<AdminActivityResponse>> GetGamesAsync(
+    Task<List<ActivityResponse>> GetActivitiesAsync(
+        ActivityType type,
         Guid? categoryId = null,
         CancellationToken cancellationToken = default);
 
-    Task<AdminActivityResponse?> GetGameByIdAsync(
+    Task<ActivityResponse?> GetActivityByIdAsync(
         Guid id,
+        ActivityType type,
         CancellationToken cancellationToken = default);
 
-    Task<List<CategoryResponse>> GetGameCategoriesAsync(
- CancellationToken cancellationToken = default);
-    Task<AdminActivityResponse> CreateGameAsync(
-        ActivityRequest request,
+    Task<List<CategoryResponse>> GetActivityCategoriesAsync(
+        ActivityType type,
+        CancellationToken cancellationToken = default);
+
+    Task<ActivityResponse> CreateActivityAsync(
+        CreateActivityContentRequest request,
+        ActivityType type,
         Guid adminId,
         CancellationToken cancellationToken = default);
 
-    Task<AdminActivityResponse?> UpdateGameAsync(
+    Task<ActivityQuestionResponse?> UpdateQuestionAsync(
+        Guid questionId,
+        UpdateQuestionRequest request,
+        CancellationToken cancellationToken = default);
+    Task<bool> DeleteActivityAsync(
         Guid id,
-        ActivityRequest request,
-        CancellationToken cancellationToken = default);
-
-    Task<bool> DeleteGameAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
-
-
-    Task<List<TestResponse>> GetTestsAsync(
-        Guid? categoryId = null,
-        CancellationToken cancellationToken = default);
-
-    Task<TestResponse?> GetTestByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-    Task<List<CategoryResponse>> GetTestCategoriesAsync(
-           CancellationToken cancellationToken = default);
-    Task<TestResponse> CreateTestAsync(
-        CreateTestRequest request,
-        Guid adminId,
-        CancellationToken cancellationToken = default);
-
-    Task<TestResponse?> UpdateTestAsync(
-        Guid id,
-        CreateTestRequest request,
-        CancellationToken cancellationToken = default);
-
-    Task<bool> DeleteTestAsync(
-        Guid id,
+        ActivityType type,
         CancellationToken cancellationToken = default);
     }
-

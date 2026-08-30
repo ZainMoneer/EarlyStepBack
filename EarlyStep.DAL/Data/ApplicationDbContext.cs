@@ -1,7 +1,6 @@
 ﻿using EarlyStep.DAL.Model;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using System.Reflection.Emit;
 
 namespace EarlyStep.DAL.Data;
 
@@ -43,8 +42,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
 
     public DbSet<ActivityQuestion> ActivityQuestions { get; set; }
 
-    public DbSet<ActivityOption> ActivityOptions { get; set; }
-
+    public DbSet<QuestionOption> QuestionOptions { get; set; }
+    public DbSet<InitialAssessmentConfig> InitialAssessmentConfigs { get; set; }
     protected override void OnModelCreating(ModelBuilder builder)
         {
         base.OnModelCreating(builder);
@@ -247,7 +246,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     .OnDelete(DeleteBehavior.Cascade);
 
 
-        builder.Entity<ActivityOption>()
+        builder.Entity<QuestionOption>()
             .HasOne(x => x.Question)
             .WithMany(x => x.Options)
             .HasForeignKey(x => x.QuestionId)
@@ -257,5 +256,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
       .HasIndex(x => x.Slug)
       .IsUnique()
       .HasFilter("[IsDeleted] = 0");
+        // كل إعداد بالتقييم الأولي مرتبط بنشاط واحد من مكتبة Activities
+        builder.Entity<InitialAssessmentConfig>()
+            .HasOne(c => c.Activity)
+            .WithMany()
+            .HasForeignKey(c => c.ActivityId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<ActivityQuestion>()
+    .Property(q => q.Type)
+    .HasConversion<string>();
         }
     }
