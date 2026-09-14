@@ -1,7 +1,7 @@
 namespace EarlyStep.Contracts.DTOS.Responses.ChatResponses;
 
 public class MessageResponse
-    {
+{
     public Guid Id { get; set; }
     public Guid ConversationId { get; set; }
 
@@ -15,4 +15,4 @@ public class MessageResponse
 
     public DateTime CreatedAt { get; set; }
     public string Status { get; set; } = null!;
-    }
+}

@@ -1,7 +1,7 @@
 ﻿namespace EarlyStep.Contracts.DTOS.Responses.AdminResponses;
 
 public class AdminUserResponse
-    {
+{
     public Guid Id { get; set; }
 
     public string FullName { get; set; } = "";
@@ -15,4 +15,4 @@ public class AdminUserResponse
     public bool EmailConfirmed { get; set; }
 
     public int ChildrenCount { get; set; }
-    }
+}

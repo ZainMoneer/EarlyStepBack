@@ -12,7 +12,7 @@ namespace EarlyStep.BLL.Repository;
 
 
 public class TokenRepository : ITokenService
-    {
+{
     private readonly IConfiguration configuration;
     private readonly UserManager<ApplicationUser> userManager;
     private readonly string jwtKey;
@@ -21,17 +21,17 @@ public class TokenRepository : ITokenService
     public TokenRepository(
         IConfiguration configuration,
         UserManager<ApplicationUser> userManager)
-        {
+    {
         this.configuration = configuration;
         this.userManager = userManager;
 
         jwtKey = configuration["JWT:Key"]
             ?? throw new InvalidOperationException("JWT Key is missing");
-        }
+    }
 
 
     public async Task<AuthResponse> CreateTokenAsync(ApplicationUser user)
-        {
+    {
         var roles = await userManager.GetRolesAsync(user);
 
 
@@ -47,9 +47,9 @@ public class TokenRepository : ITokenService
 
 
         foreach (var role in roles)
-            {
+        {
             claims.Add(new Claim(ClaimTypes.Role, role));
-            }
+        }
 
 
         var key = new SymmetricSecurityKey(
@@ -79,10 +79,10 @@ public class TokenRepository : ITokenService
 
 
         return new AuthResponse
-            {
+        {
             Id = user.Id,
             FullName = user.FullName,
             AccessToken = accessToken
-            };
-        }
+        };
     }
+}

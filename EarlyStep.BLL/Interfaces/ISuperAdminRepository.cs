@@ -6,7 +6,7 @@ namespace EarlyStep.BLL.Interfaces;
 
 
 public interface ISuperAdminRepository
-    {
+{
 
     Task<SuperAdminDashboardResponse> GetDashboardAsync(
         CancellationToken cancellationToken = default);
@@ -19,4 +19,4 @@ public interface ISuperAdminRepository
     Task<List<ChildAdminResponse>> GetChildrenAsync(
         ChildFilterRequest request,
         CancellationToken cancellationToken = default);
-    }
+}

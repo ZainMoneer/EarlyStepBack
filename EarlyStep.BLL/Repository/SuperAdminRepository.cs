@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EarlyStep.BLL.Repository;
 
 public class SuperAdminRepository : ISuperAdminRepository
-    {
+{
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<ApplicationRole> _roleManager;
@@ -18,15 +18,15 @@ public class SuperAdminRepository : ISuperAdminRepository
         ApplicationDbContext context,
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager)
-        {
+    {
         _context = context;
         _userManager = userManager;
         _roleManager = roleManager;
-        }
+    }
 
     public async Task<SuperAdminDashboardResponse> GetDashboardAsync(
         CancellationToken cancellationToken = default)
-        {
+    {
 
 
         var totalUsers = await _userManager.Users
@@ -54,21 +54,21 @@ public class SuperAdminRepository : ISuperAdminRepository
 
 
         foreach (var role in roles)
-            {
+        {
             var usersInRole = await _userManager
                 .GetUsersInRoleAsync(role);
 
             usersByRole.Add(new RoleCountResponse
-                {
+            {
                 Role = role,
                 Count = usersInRole.Count
-                });
-            }
+            });
+        }
 
 
 
         return new SuperAdminDashboardResponse
-            {
+        {
             TotalUsers = totalUsers,
 
             TotalReports = totalReports,
@@ -77,19 +77,19 @@ public class SuperAdminRepository : ISuperAdminRepository
 
             UsersByRole = usersByRole,
 
-            };
-        }
+        };
+    }
 
     public async Task<List<UserAdminResponse>> GetUsersAsync(
         UserFilterRequest request,
         CancellationToken cancellationToken = default)
-        {
+    {
         var users = _userManager.Users
             .AsQueryable();
 
 
         if (!string.IsNullOrWhiteSpace(request.Search))
-            {
+        {
             var search = request.Search.Trim();
 
             users = users.Where(x =>
@@ -98,7 +98,7 @@ public class SuperAdminRepository : ISuperAdminRepository
 
                 (x.Email != null &&
                  x.Email.Contains(search)));
-            }
+        }
 
 
         var userList = await users
@@ -110,7 +110,7 @@ public class SuperAdminRepository : ISuperAdminRepository
 
 
         foreach (var user in userList)
-            {
+        {
             var roles = await _userManager
                 .GetRolesAsync(user);
 
@@ -118,14 +118,14 @@ public class SuperAdminRepository : ISuperAdminRepository
             // Filter By Role
 
             if (!string.IsNullOrWhiteSpace(request.Role))
-                {
+            {
                 if (!roles.Contains(request.Role))
                     continue;
-                }
+            }
 
 
             result.Add(new UserAdminResponse
-                {
+            {
                 Id = user.Id,
 
                 FullName = user.FullName ?? "",
@@ -135,12 +135,12 @@ public class SuperAdminRepository : ISuperAdminRepository
                 Role = roles.FirstOrDefault() ?? "",
 
                 EmailConfirmed = user.EmailConfirmed
-                });
-            }
+            });
+        }
 
 
         return result;
-        }
+    }
 
 
 
@@ -148,7 +148,7 @@ public class SuperAdminRepository : ISuperAdminRepository
     public async Task<List<ChildAdminResponse>> GetChildrenAsync(
         ChildFilterRequest request,
         CancellationToken cancellationToken = default)
-        {
+    {
         var children = _context.Children
             .Include(x => x.Parent)
             .AsQueryable();
@@ -157,12 +157,12 @@ public class SuperAdminRepository : ISuperAdminRepository
         // Search By Child Name
 
         if (!string.IsNullOrWhiteSpace(request.Name))
-            {
+        {
             var name = request.Name.Trim();
 
             children = children.Where(x =>
                 x.FullName.Contains(name));
-            }
+        }
 
 
         var result = await children
@@ -171,7 +171,7 @@ public class SuperAdminRepository : ISuperAdminRepository
 
         return result
             .Select(x => new ChildAdminResponse
-                {
+            {
                 Id = x.Id,
 
                 FullName = x.FullName,
@@ -185,7 +185,7 @@ public class SuperAdminRepository : ISuperAdminRepository
                 ParentName = x.Parent != null
                     ? x.Parent.UserName!
                     : ""
-                })
+            })
             .ToList();
-        }
     }
+}

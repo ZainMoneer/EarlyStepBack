@@ -1,10 +1,11 @@
 ﻿namespace EarlyStep.DAL.Model;
+
 public class ActivityAttempt
-    {
+{
     public Guid Id { get; set; }
 
     public Guid TrainingPlanActivityId { get; set; }
-    public TrainingPlanActivity TrainingPlanActivity { get; set; } 
+    public TrainingPlanActivity TrainingPlanActivity { get; set; }
 
 
     public int Score { get; set; }
@@ -16,4 +17,4 @@ public class ActivityAttempt
     public int ResponseTimeSeconds { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    }
+}

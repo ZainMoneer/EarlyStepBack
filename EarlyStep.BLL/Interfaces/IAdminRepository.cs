@@ -3,7 +3,7 @@ using EarlyStep.Contracts.DTOS.Responses.AdminResponses;
 namespace EarlyStep.BLL.Interfaces;
 
 public interface IAdminRepository
-    {
+{
 
 
     Task<AdminDashboardResponse> GetDashboardAsync(
@@ -24,4 +24,4 @@ public interface IAdminRepository
 
 
 
-    }
+}

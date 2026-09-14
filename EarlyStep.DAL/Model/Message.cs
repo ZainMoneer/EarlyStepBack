@@ -4,7 +4,7 @@ namespace EarlyStep.DAL.Model;
 
 public enum MessageStatus { Delivered, Seen }
 public class Message
-    {
+{
     public Guid Id { get; set; }
 
     public Guid ConversationId { get; set; }
@@ -20,4 +20,4 @@ public class Message
 
     public MessageStatus Status { get; set; }
     public DateTime CreatedAt { get; set; }
-    }
+}

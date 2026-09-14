@@ -4,7 +4,7 @@ using EarlyStep.Contracts.DTOS.Responses.ChildResponses;
 namespace EarlyStep.BLL.Interfaces;
 
 public interface IChildRepository
-    {
+{
     // CRUD  , Create Update Delete Read
     Task<List<ChildResponse>> GetMyChildrenAsync(Guid parentId, CancellationToken cancellationToken = default);
 
@@ -29,6 +29,6 @@ public interface IChildRepository
     Task<ChildActivitiesResponse> GetAssignedGamesAsync(Guid childId, CancellationToken cancellationToken = default);
 
     Task<ChildActivitiesResponse> GetAssignedTestsAsync(Guid childId, CancellationToken cancellationToken = default);
-    }
+}
 
 

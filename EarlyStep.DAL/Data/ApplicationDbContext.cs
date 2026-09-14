@@ -21,10 +21,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<Category> Categories { get; set; }
 
     public DbSet<InitialAssessment> InitialAssessments { get; set; }
-
-    public DbSet<InitialAssessmentActivity> InitialAssessmentActivities
-        { get; set; }
-
     public DbSet<TrainingPlan> TrainingPlans { get; set; }
 
     public DbSet<TrainingPlanActivity> TrainingPlanActivities
@@ -44,6 +40,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
 
     public DbSet<QuestionOption> QuestionOptions { get; set; }
     public DbSet<InitialAssessmentConfig> InitialAssessmentConfigs { get; set; }
+    public DbSet<InitialAssessmentSelectedQuestion> InitialAssessmentSelectedQuestions { get; set; }
+    public DbSet<InitialAssessmentQuestionResult> InitialAssessmentQuestionResults { get; set; }
+    public DbSet<PasswordResetCode> passwordRestCodes { get; set; }
+
     protected override void OnModelCreating(ModelBuilder builder)
         {
         base.OnModelCreating(builder);
@@ -51,20 +51,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
         builder.ApplyConfigurationsFromAssembly(
             typeof(ApplicationDbContext).Assembly);
 
-        // =====================================================
-        // Child
-        // =====================================================
 
-        // كل طفل له ولي أمر واحد
-        // وولي الأمر يمكن أن يكون له عدة أطفال
         builder.Entity<Child>()
             .HasOne(c => c.Parent)
             .WithMany(u => u.ParentChildren)
             .HasForeignKey(c => c.ParentId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // كل طفل يمكن أن يكون له أخصائي واحد
-        // والأخصائي يمكن أن يشرف على عدة أطفال
         builder.Entity<Child>()
             .HasOne(c => c.Specialist)
             .WithMany(u => u.SpecialistChildren)
@@ -75,123 +68,71 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .Property(c => c.Gender)
             .HasConversion<string>();
 
-        // =====================================================
-        // Activities
-        // =====================================================
 
-        // كل نشاط (لعبة/اختبار) مرتبط بتصنيف واحد
-        // والتصنيف الواحد فيه عدة أنشطة
         builder.Entity<Activity>()
                 .HasOne(a => a.Category)
                 .WithMany(c => c.Activities)
                 .HasForeignKey(a => a.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-        // الـ Slug هو اللي بيربط الفرونت باللعبة الفعلية، لازم يكون فريد
         builder.Entity<Activity>()
             .HasIndex(a => a.Slug)
             .IsUnique();
 
-        // =====================================================
-        // Initial Assessment
-        // =====================================================
 
-        // كل طفل له تقييم أولي واحد فقط
         builder.Entity<InitialAssessment>()
             .HasOne(ia => ia.Child)
             .WithOne(c => c.InitialAssessment)
             .HasForeignKey<InitialAssessment>(ia => ia.ChildId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // كل تقييم أولي يحتوي على عدة نتائج أنشطة
-        builder.Entity<InitialAssessmentActivity>()
-            .HasOne(iaa => iaa.InitialAssessment)
-            .WithMany(ia => ia.Results)
-            .HasForeignKey(iaa => iaa.InitialAssessmentId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        // كل نتيجة داخل التقييم مرتبطة بنشاط واحد
-        builder.Entity<InitialAssessmentActivity>()
-            .HasOne(iaa => iaa.Activity)
-            .WithMany(a => a.InitialAssessmentActivities)
-            .HasForeignKey(iaa => iaa.ActivityId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-
-
-        // =====================================================
-        // Training Plan
-        // =====================================================
-
-        // كل طفل يمكن أن يكون له عدة خطط تدريب
         builder.Entity<TrainingPlan>()
             .HasOne(tp => tp.Child)
             .WithMany(c => c.TrainingPlans)
             .HasForeignKey(tp => tp.ChildId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // كل خطة ينشئها أخصائي واحد
         builder.Entity<TrainingPlan>()
             .HasOne(tp => tp.Specialist)
             .WithMany(u => u.TrainingPlansAsSpecialist)
             .HasForeignKey(tp => tp.SpecialistId)
             .OnDelete(DeleteBehavior.Restrict);
-
-        // كل خطة يتابعها معلم واحد
         builder.Entity<TrainingPlan>()
             .HasOne(tp => tp.Teacher)
             .WithMany(u => u.TrainingPlansAsTeacher)
             .HasForeignKey(tp => tp.TeacherId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // كل خطة تحتوي على عدة ألعاب واختبارات
         builder.Entity<TrainingPlanActivity>()
             .HasOne(tpa => tpa.TrainingPlan)
             .WithMany(tp => tp.Activities)
             .HasForeignKey(tpa => tpa.TrainingPlanId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // كل نشاط داخل الخطة مرتبط بنشاط من مكتبة Activities
         builder.Entity<TrainingPlanActivity>()
             .HasOne(tpa => tpa.Activity)
             .WithMany(a => a.TrainingPlanActivities)
             .HasForeignKey(tpa => tpa.ActivityId)
             .OnDelete(DeleteBehavior.Restrict);
-
-
-
-
-
-        // =====================================================
-        // Reports
-        // =====================================================
-
-        // كل طفل يمكن أن يكون له عدة تقارير
         builder.Entity<Report>()
             .HasOne(r => r.Child)
             .WithMany(c => c.Reports)
             .HasForeignKey(r => r.ChildId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // كل تقرير ينشئه أخصائي واحد
         builder.Entity<Report>()
             .HasOne(r => r.Specialist)
             .WithMany(u => u.ReportsCreated)
             .HasForeignKey(r => r.SpecialistId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // =====================================================
-        // Teacher Notes
-        // =====================================================
 
-        // كل ملاحظة تخص طفلًا واحدًا
         builder.Entity<TeacherNote>()
             .HasOne(tn => tn.Child)
             .WithMany(c => c.TeacherNotes)
             .HasForeignKey(tn => tn.ChildId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // كل ملاحظة يكتبها معلم واحد
         builder.Entity<TeacherNote>()
             .HasOne(tn => tn.Teacher)
             .WithMany(u => u.TeacherNotes)
@@ -216,9 +157,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .HasForeignKey(c => c.UserBId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // =====================================================
-        // Messages
-        // =====================================================
 
         builder.Entity<Message>()
             .HasOne(m => m.Conversation)
@@ -256,15 +194,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
       .HasIndex(x => x.Slug)
       .IsUnique()
       .HasFilter("[IsDeleted] = 0");
-        // كل إعداد بالتقييم الأولي مرتبط بنشاط واحد من مكتبة Activities
-        builder.Entity<InitialAssessmentConfig>()
-            .HasOne(c => c.Activity)
-            .WithMany()
-            .HasForeignKey(c => c.ActivityId)
-            .OnDelete(DeleteBehavior.Restrict);
+
 
         builder.Entity<ActivityQuestion>()
     .Property(q => q.Type)
     .HasConversion<string>();
+
+
         }
     }

@@ -4,7 +4,7 @@ namespace EarlyStep.Contracts.DTOS.Responses.SpecialistResponse;
 
 
 public class SpecialistChildResponse
-    {
+{
     public Guid Id { get; set; }
 
     public string FullName { get; set; }
@@ -16,4 +16,4 @@ public class SpecialistChildResponse
     public Guid ParentId { get; set; }
 
     public Guid? SpecialistId { get; set; }
-    }
+}

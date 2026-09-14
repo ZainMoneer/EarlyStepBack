@@ -1,9 +1,7 @@
-﻿
-
-namespace EarlyStep.Contracts.DTOS.Responses.InitialAssessmentResponses;
+﻿namespace EarlyStep.Contracts.DTOS.Responses.InitialAssessmentResponses;
 
 public class CategoryResultDto
-    {
-    public string CategoryName { get; set; } = string.Empty;
+{
+    public string CategoryName { get; set; }
     public int Percentage { get; set; }
-    }
+}

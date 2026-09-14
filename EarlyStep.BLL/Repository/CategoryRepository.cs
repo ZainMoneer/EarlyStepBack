@@ -25,7 +25,9 @@ public class CategoryRepository : ICategoryRepository
             .Select(c => new CategoryResponse
                 {
                 Id = c.Id,
-                Name = c.Name
+                Name = c.Name,
+                IsDeleted = c.IsDeleted,
+                IsInInitialAssessment = c.IsInInitialAssessment,
                 })
             .ToListAsync(cancellationToken);
         }
@@ -66,7 +68,9 @@ public class CategoryRepository : ICategoryRepository
         return new CategoryResponse
             {
             Id = category.Id,
-            Name = category.Name
+            Name = category.Name,
+         
+
             };
         }
 

@@ -11,7 +11,7 @@ public class RegisterRequests
     public string Password { get; set; }
 
     public string ConfirmPassword { get; set; }
-    public string Role { get; set; } // "Parent" أو "Teacher" أو "Specialist"
+    public string Role { get; set; }
 
     }
 

@@ -26,8 +26,8 @@ public class Activity
     public Guid CreatedById { get; set; }
     public ApplicationUser CreatedBy { get; set; }
     public bool IsDeleted { get; set; } = false;
+    public bool IsInInitialAssessment { get; set; }
 
-    public ICollection<InitialAssessmentActivity> InitialAssessmentActivities { get; set; } = [];
 
     public ICollection<TrainingPlanActivity> TrainingPlanActivities { get; set; } = [];
     public ICollection<ActivityQuestion> Questions { get; set; } = [];

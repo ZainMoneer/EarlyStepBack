@@ -1,7 +1,7 @@
 ﻿namespace EarlyStep.DAL.Model;
 
 public class Conversation
-    {
+{
     public Guid Id { get; set; }
 
     public Guid UserAId { get; set; }
@@ -12,4 +12,4 @@ public class Conversation
 
     public ICollection<Message> Messages { get; set; } = new List<Message>();
     public DateTime CreatedAt { get; set; }
-    }
+}

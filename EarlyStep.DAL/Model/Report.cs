@@ -1,7 +1,7 @@
 ﻿namespace EarlyStep.DAL.Model;
 
 public class Report
-    {
+{
     public Guid Id { get; set; }
 
     public Guid ChildId { get; set; }
@@ -18,4 +18,4 @@ public class Report
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    }
+}

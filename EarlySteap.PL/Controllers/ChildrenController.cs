@@ -11,28 +11,28 @@ namespace EarlySteap.PL.Controllers;
 [Route("api/[controller]")]
 [Authorize]
 public class ChildrenController : ControllerBase
-    {
+{
     private readonly IChildRepository _childRepository;
 
     public ChildrenController(IChildRepository childRepository)
-        {
+    {
         _childRepository = childRepository;
-        }
+    }
 
 
     private Guid? CurrentUserId()
-        {
+    {
         var value = User.FindFirstValue(
             ClaimTypes.NameIdentifier);
 
         return Guid.TryParse(value, out var id)
             ? id
             : null;
-        }
+    }
 
     private BadRequestObjectResult? ValidateChildRequest(
         CreateChildRequest request)
-        {
+    {
         if (string.IsNullOrWhiteSpace(request.FullName))
             return BadRequest("اسم الطفل مطلوب.");
 
@@ -47,7 +47,7 @@ public class ChildrenController : ControllerBase
                 "عمر الطفل يجب أن يكون بين 2 و 10 سنوات.");
 
         return null;
-        }
+    }
 
 
 
@@ -56,7 +56,7 @@ public class ChildrenController : ControllerBase
     public async Task<IActionResult> Create(
         [FromForm] CreateChildRequest request,
         CancellationToken cancellationToken)
-        {
+    {
         var userId = CurrentUserId();
 
         if (userId is null)
@@ -74,7 +74,7 @@ public class ChildrenController : ControllerBase
             cancellationToken);
 
         return Ok(child);
-        }
+    }
 
     [HttpPatch("{id:guid}")]
     [Authorize(Roles = "ولي أمر")]
@@ -82,21 +82,21 @@ public class ChildrenController : ControllerBase
         Guid id,
         [FromForm] UpdateChildRequest request,
         CancellationToken cancellationToken)
-        {
+    {
         var userId = CurrentUserId();
 
         if (userId is null)
             return Unauthorized();
 
         if (request.BirthDate.HasValue)
-            {
+        {
             var age = AgeCalculator.CalculateAge(
                 request.BirthDate.Value);
 
             if (age < 2 || age > 10)
                 return BadRequest(
                     "عمر الطفل يجب أن يكون بين 2 و 10 سنوات.");
-            }
+        }
 
         var child = await _childRepository.UpdateAsync(
             id,
@@ -108,13 +108,13 @@ public class ChildrenController : ControllerBase
             return NotFound();
 
         return Ok(child);
-        }
+    }
     [HttpDelete("{id:guid}")]
     [Authorize(Roles = "ولي أمر")]
     public async Task<IActionResult> Delete(
         Guid id,
         CancellationToken cancellationToken)
-        {
+    {
         var userId = CurrentUserId();
 
         if (userId is null)
@@ -129,13 +129,13 @@ public class ChildrenController : ControllerBase
             return NotFound();
 
         return NoContent();
-        }
+    }
 
     [HttpGet("GetMyChildren")]
     [Authorize(Roles = "ولي أمر")]
     public async Task<IActionResult> GetMyChildren(
         CancellationToken cancellationToken)
-        {
+    {
         var userId = CurrentUserId();
 
         if (userId is null)
@@ -147,14 +147,14 @@ public class ChildrenController : ControllerBase
                 cancellationToken);
 
         return Ok(children);
-        }
+    }
 
     [HttpGet("{childId:guid}")]
     [Authorize(Roles = "ولي أمر")]
     public async Task<IActionResult> GetChild(
         Guid childId,
         CancellationToken cancellationToken)
-        {
+    {
         var parentId = CurrentUserId();
 
         if (parentId is null)
@@ -169,7 +169,7 @@ public class ChildrenController : ControllerBase
             return NotFound();
 
         return Ok(child);
-        }
+    }
 
 
     [HttpGet("{id:guid}/games")]
@@ -177,7 +177,7 @@ public class ChildrenController : ControllerBase
     public async Task<IActionResult> GetAssignedGames(
         Guid id,
         CancellationToken cancellationToken)
-        {
+    {
         var userId = CurrentUserId();
 
         if (userId is null)
@@ -197,13 +197,13 @@ public class ChildrenController : ControllerBase
             cancellationToken);
 
         return Ok(games);
-        }
+    }
     [HttpGet("{id:guid}/tests")]
     [Authorize(Roles = "ولي أمر")]
     public async Task<IActionResult> GetAssignedTests(
     Guid id,
     CancellationToken cancellationToken)
-        {
+    {
         var userId = CurrentUserId();
 
         if (userId is null)
@@ -223,14 +223,14 @@ public class ChildrenController : ControllerBase
             cancellationToken);
 
         return Ok(tests);
-        }
+    }
 
     [HttpGet("{id:guid}/reports")]
     [Authorize(Roles = "ولي أمر")]
     public async Task<IActionResult> GetReports(
     Guid id,
     CancellationToken cancellationToken)
-        {
+    {
         var userId = CurrentUserId();
 
         if (userId is null)
@@ -242,14 +242,14 @@ public class ChildrenController : ControllerBase
             cancellationToken);
 
         return Ok(reports);
-        }
+    }
     [HttpGet("{childId:guid}/reports/{reportId:guid}")]
     [Authorize(Roles = "ولي أمر")]
     public async Task<IActionResult> GetReportDetails(
      Guid childId,
      Guid reportId,
      CancellationToken cancellationToken)
-        {
+    {
         var userId = CurrentUserId();
 
         if (userId is null)
@@ -264,5 +264,5 @@ public class ChildrenController : ControllerBase
             return NotFound("التقرير غير موجود.");
 
         return Ok(report);
-        }
     }
+}

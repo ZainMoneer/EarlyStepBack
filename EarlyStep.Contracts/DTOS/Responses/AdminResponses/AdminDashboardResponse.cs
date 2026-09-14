@@ -3,7 +3,7 @@
 namespace EarlyStep.Contracts.DTOS.Responses.AdminResponses;
 
 public class AdminDashboardResponse
-    {
+{
     [JsonPropertyName("إجمالي المستخدمين")]
 
     public int TotalUsers { get; set; }
@@ -20,4 +20,4 @@ public class AdminDashboardResponse
     [JsonPropertyName("عدد الأطفال")]
 
     public int TotalChildreen { get; set; }
-    }
+}

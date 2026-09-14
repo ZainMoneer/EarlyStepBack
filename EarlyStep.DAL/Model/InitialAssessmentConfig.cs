@@ -1,12 +1,15 @@
-﻿namespace EarlyStep.DAL.Model;
-
-// هاد الجدول بيمثل "قرار الأدمن": شو الألعاب المعتمدة للتقييم الأولي
+﻿using EarlyStep.DAL.Model;
+// Categories الأدمن اختارها للتقييم الأولي.
 public class InitialAssessmentConfig
     {
     public Guid Id { get; set; }
 
-    public Guid ActivityId { get; set; }
-    public Activity Activity { get; set; }
+    public Guid CategoryId { get; set; }
 
-    public int Order { get; set; } // ترتيب اللعبة (1, 2, 3, 4)
+    public Category Category { get; set; }
+    public bool IsDeleted { get; set; }
+
+
+    public ICollection<InitialAssessmentSelectedQuestion> SelectedQuestions { get; set; }
+        = [];
     }

@@ -9,22 +9,22 @@ using Microsoft.EntityFrameworkCore;
 namespace EarlyStep.BLL.Repository;
 
 public class AdminRepository : IAdminRepository
-    {
+{
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
 
     public AdminRepository(
         ApplicationDbContext context,
         UserManager<ApplicationUser> userManager)
-        {
+    {
         _context = context;
         _userManager = userManager;
-        }
+    }
 
 
     public async Task<AdminDashboardResponse> GetDashboardAsync(
         CancellationToken cancellationToken = default)
-        {
+    {
         var totalUsers = await _userManager.Users
             .CountAsync(cancellationToken);
 
@@ -41,19 +41,19 @@ public class AdminRepository : IAdminRepository
         var totalChildreen = await _context.Children.CountAsync(cancellationToken);
 
         return new AdminDashboardResponse
-            {
+        {
             TotalUsers = totalUsers,
             TotalReports = totalReports,
             TotalActivities = totalActivities,
             TotalCategories = totalCategories,
             TotalChildreen = totalChildreen
-            };
-        }
+        };
+    }
 
     public async Task<AdminUsersResponse> GetUsersAsync(
         UserFilterRequest request,
         CancellationToken cancellationToken = default)
-        {
+    {
 
 
         var parents = await _userManager
@@ -83,7 +83,7 @@ public class AdminRepository : IAdminRepository
 
 
         foreach (var user in users)
-            {
+        {
             var roles = await _userManager
                 .GetRolesAsync(user);
 
@@ -93,26 +93,26 @@ public class AdminRepository : IAdminRepository
             // Role Filter
 
             if (!string.IsNullOrWhiteSpace(request.Role))
-                {
+            {
                 if (!roles.Contains(request.Role))
                     continue;
-                }
+            }
 
 
             // Search By Name Only
 
             if (!string.IsNullOrWhiteSpace(request.Search))
-                {
+            {
                 var search = request.Search.Trim();
 
                 if (string.IsNullOrWhiteSpace(user.FullName) ||
                     !user.FullName.Contains(
                         search,
                         StringComparison.OrdinalIgnoreCase))
-                    {
+                {
                     continue;
-                    }
                 }
+            }
 
             // Children Count
 
@@ -121,37 +121,37 @@ public class AdminRepository : IAdminRepository
 
             // ولي أمر
             if (roles.Contains("ولي أمر"))
-                {
+            {
                 childrenCount = await _context.Children
                     .CountAsync(
                         x => x.ParentId == user.Id,
                         cancellationToken);
-                }
+            }
 
 
             // أخصائي
             else if (roles.Contains("أخصائي/ة"))
-                {
+            {
                 childrenCount = await _context.Children
                     .CountAsync(
                         x => x.SpecialistId == user.Id,
                         cancellationToken);
-                }
+            }
 
 
             // معلم
             else if (roles.Contains("معلم/ة"))
-                {
+            {
                 childrenCount = await _context.TrainingPlans
                     .Where(x => x.TeacherId == user.Id)
                     .Select(x => x.ChildId)
                     .Distinct()
                     .CountAsync(cancellationToken);
-                }
+            }
 
 
             result.Add(new AdminUserResponse
-                {
+            {
                 Id = user.Id,
 
                 FullName = user.FullName,
@@ -165,13 +165,13 @@ public class AdminRepository : IAdminRepository
                 EmailConfirmed = user.EmailConfirmed,
 
                 ChildrenCount = childrenCount
-                });
-            }
+            });
+        }
 
 
 
         return new AdminUsersResponse
-            {
+        {
             TotalUsers = result.Count,
 
             TotalParents = parents.Count,
@@ -181,19 +181,19 @@ public class AdminRepository : IAdminRepository
             TotalTeachers = teachers.Count,
 
             Users = result
-            };
-        }
+        };
+    }
 
 
     public async Task<bool> AssignChildrenToSpecialistAsync(
         AssignChildrenToSpecialistRequest request,
         CancellationToken cancellationToken = default)
-        {
+    {
         if (request.ChildIds == null ||
             request.ChildIds.Count == 0)
-            {
+        {
             return false;
-            }
+        }
 
 
         var specialist = await _userManager
@@ -226,22 +226,22 @@ public class AdminRepository : IAdminRepository
 
 
         foreach (var child in children)
-            {
+        {
             child.SpecialistId = request.SpecialistId;
-            }
+        }
 
 
         await _context.SaveChangesAsync(
             cancellationToken);
 
         return true;
-        }
+    }
 
     //هذه الفنكشن هي اللي تجيب الأطفال لما تضغطي على المستخدم.
     public async Task<AdminUserDetailsResponse?> GetUserByIdAsync(
     Guid userId,
     CancellationToken cancellationToken = default)
-        {
+    {
         var user = await _userManager.Users
             .FirstOrDefaultAsync(
                 x => x.Id == userId,
@@ -264,14 +264,14 @@ public class AdminRepository : IAdminRepository
 
 
         if (roles.Contains("ولي أمر"))
-            {
+        {
             children = await _context.Children
                 .Include(x => x.Parent)
                 .Include(x => x.Specialist)
                 .Where(x => x.ParentId == userId)
                 .AsNoTracking()
                 .Select(x => new AdminChildResponse
-                    {
+                {
                     Id = x.Id,
 
                     FullName = x.FullName,
@@ -291,20 +291,20 @@ public class AdminRepository : IAdminRepository
                     SpecialistName = x.Specialist != null
                         ? x.Specialist.FullName
                         : null
-                    })
+                })
                 .ToListAsync(cancellationToken);
-            }
+        }
 
 
         else if (roles.Contains("أخصائي/ة"))
-            {
+        {
             children = await _context.Children
                 .Include(x => x.Parent)
                 .Include(x => x.Specialist)
                 .Where(x => x.SpecialistId == userId)
                 .AsNoTracking()
                 .Select(x => new AdminChildResponse
-                    {
+                {
                     Id = x.Id,
 
                     FullName = x.FullName,
@@ -324,12 +324,12 @@ public class AdminRepository : IAdminRepository
                     SpecialistName = x.Specialist != null
                         ? x.Specialist.FullName
                         : null
-                    })
+                })
                 .ToListAsync(cancellationToken);
-            }
+        }
 
         else if (roles.Contains("معلم/ة"))
-            {
+        {
             children = await _context.TrainingPlans
                 .Where(x => x.TeacherId == userId)
                 .Include(x => x.Child)
@@ -340,7 +340,7 @@ public class AdminRepository : IAdminRepository
                 .Distinct()
                 .AsNoTracking()
                 .Select(x => new AdminChildResponse
-                    {
+                {
                     Id = x.Id,
 
                     FullName = x.FullName,
@@ -360,13 +360,13 @@ public class AdminRepository : IAdminRepository
                     SpecialistName = x.Specialist != null
                         ? x.Specialist.FullName
                         : null
-                    })
+                })
                 .ToListAsync(cancellationToken);
-            }
+        }
 
 
         return new AdminUserDetailsResponse
-            {
+        {
             Id = user.Id,
 
             FullName = user.FullName,
@@ -382,8 +382,8 @@ public class AdminRepository : IAdminRepository
             ChildrenCount = children.Count,
 
             Children = children
-            };
-        }
-
-  
+        };
     }
+
+
+}

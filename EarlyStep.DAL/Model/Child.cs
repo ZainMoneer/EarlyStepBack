@@ -1,13 +1,13 @@
 ﻿namespace EarlyStep.DAL.Model;
 
 public enum Gender
-    {
+{
     ولد,
     بنت
-    }
+}
 
 public class Child
-    {
+{
     public Guid Id { get; set; }
 
 
@@ -27,4 +27,4 @@ public class Child
     public ICollection<Report> Reports { get; set; } = [];
     public ICollection<TrainingPlan> TrainingPlans { get; set; } = [];
     public ICollection<TeacherNote> TeacherNotes { get; set; } = [];
-    }
+}

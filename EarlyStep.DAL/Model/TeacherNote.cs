@@ -1,7 +1,7 @@
 ﻿using EarlyStep.DAL.Model;
 
 public class TeacherNote
-    {
+{
     public Guid Id { get; set; }
 
     public Guid ChildId { get; set; }
@@ -13,4 +13,4 @@ public class TeacherNote
 
     public string Content { get; set; }
     public DateTime CreatedAt { get; set; }
-    }
+}

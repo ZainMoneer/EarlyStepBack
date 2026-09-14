@@ -4,7 +4,7 @@ using EarlyStep.Contracts.DTOS.Responses.ChatResponses;
 namespace EarlyStep.BLL.Interfaces;
 
 public interface IChatRepository
-    {
+{
     Task<List<ConversationResponse>> GetUserConversationsAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task<MessageResponse> SendMessageAsync(Guid senderId, SendMessageRequest request, CancellationToken cancellationToken = default);
@@ -21,4 +21,4 @@ public interface IChatRepository
 
     // كل المستخدمين (عدا المستخدم الحالي) يقدر يبدأ محادثة معهم
     Task<List<ChatUserResponse>> GetChatUsersAsync(Guid currentUserId, CancellationToken cancellationToken = default);
-    }
+}

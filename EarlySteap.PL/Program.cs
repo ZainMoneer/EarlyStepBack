@@ -9,10 +9,12 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using QuestPDF.Infrastructure;
 using System.Security.Claims;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+QuestPDF.Settings.License = LicenseType.Community;
 
 // CORS
 builder.Services.AddCors(options =>
@@ -115,7 +117,9 @@ builder.Services.AddTransient<IEmailSender, EmailSenderService>();
 builder.Services.AddScoped<ISuperAdminRepository, SuperAdminRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<IActivityRepository, ActivityRepository>();
-//builder.Services.AddScoped<IInitialAssessmentRepository, InitialAssessmentRepository>();
+builder.Services.AddScoped<IInitialAssessmentRepository, InitialAssessmentRepository>();
+builder.Services.AddScoped<IReportRepository, ReportRepository>();
+
 
 
 // Swagger

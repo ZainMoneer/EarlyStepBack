@@ -2,7 +2,7 @@
 namespace EarlyStep.Contracts.DTOS.Responses.SuperAdminResponses;
 
 public class ChildAdminResponse
-    {
+{
     public Guid Id { get; set; }
 
     public string FullName { get; set; } = string.Empty;
@@ -14,4 +14,4 @@ public class ChildAdminResponse
     public Guid ParentId { get; set; }
 
     public string ParentName { get; set; } = string.Empty;
-    }
+}

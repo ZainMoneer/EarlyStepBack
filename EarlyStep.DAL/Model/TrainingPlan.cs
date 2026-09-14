@@ -1,14 +1,14 @@
 ﻿namespace EarlyStep.DAL.Model;
 
 public enum TrainingPlanStatus
-    {
+{
     Active,
     Completed,
     Cancelled
-    }
+}
 
 public class TrainingPlan
-    {
+{
     public Guid Id { get; set; }
 
     public Guid ChildId { get; set; }
@@ -28,8 +28,8 @@ public class TrainingPlan
     public TrainingPlanStatus Status { get; set; } = TrainingPlanStatus.Active;
 
     // الألعاب والاختبارات داخل الخطة
-    public ICollection<TrainingPlanActivity> Activities{ get; set; } = [];
-    }
+    public ICollection<TrainingPlanActivity> Activities { get; set; } = [];
+}
 /*
  * يمثل القرار الكامل الذي أخذه الأخصائي للطفل.
  * هذا الكلاس يخزن:

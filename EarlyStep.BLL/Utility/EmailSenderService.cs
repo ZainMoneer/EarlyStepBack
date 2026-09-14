@@ -9,15 +9,15 @@ namespace EarlyStep.BLL.Utility;
 // UseDefaultCredentials . هون ما منفعلها عشان انا ابعت الايميل بالتفاصيل الي بدي اياها مش ديفولت 
 // gmail SMTP server  >> smtp.gmail.com "port"
 public class EmailSenderService : IEmailSender
-    {
+{
     public Task SendEmailAsync(string email, string subject, string message)
-        {
+    {
         var client = new SmtpClient("smtp.gmail.com", 587)
-            {
+        {
             UseDefaultCredentials = false,
             Credentials = new NetworkCredential("zeenjaber12@gmail.com", "isva vyzz txch nfxc"),
             EnableSsl = true
-            };
+        };
 
         return client.SendMailAsync(
             new MailMessage(
@@ -26,12 +26,12 @@ public class EmailSenderService : IEmailSender
                 subject,
                 message
             )
-                {
+            {
                 IsBodyHtml = true
-                }
+            }
             );
-        }
     }
+}
 
 
 

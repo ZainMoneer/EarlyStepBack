@@ -2,14 +2,14 @@
 namespace EarlyStep.DAL.Model;
 
 public enum QuestionType
-    {
+{
     SingleChoice,
     MultiSelect,
     Sequence,
     Matching
-    }
+}
 public class ActivityQuestion
-    {
+{
     public Guid Id { get; set; }
 
     public Guid ActivityId { get; set; }
@@ -20,4 +20,4 @@ public class ActivityQuestion
     public QuestionType Type { get; set; }   // جديد
     public int Order { get; set; }            // جديد
     public ICollection<QuestionOption> Options { get; set; } = [];
-    }
+}

@@ -7,7 +7,7 @@ using EarlyStep.DAL.Model;
 namespace EarlyStep.BLL.Interfaces;
 
 public interface IActivityRepository
-    {
+{
     Task<List<ActivityResponse>> GetActivitiesAsync(
         ActivityType type,
         Guid? categoryId = null,
@@ -36,4 +36,13 @@ public interface IActivityRepository
         Guid id,
         ActivityType type,
         CancellationToken cancellationToken = default);
-    }
+
+    //
+
+
+    Task<PlayableActivityResponse?> GetPlayableActivityAsync(
+    Guid id,
+    CancellationToken cancellationToken = default);
+
+
+}

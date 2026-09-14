@@ -7,7 +7,8 @@ public class Category
 
     public string Name { get; set; }
     public bool IsDeleted { get; set; } = false;
-
+    public bool IsInInitialAssessment { get; set; } = false;
+    public int InitialAssessmentOrder { get; set; }
 
     public ICollection<Activity> Activities { get; set; } = [];
     }
