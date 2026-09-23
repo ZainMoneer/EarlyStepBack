@@ -123,10 +123,6 @@ public class ActivityRepository : IActivityRepository
             throw new UnauthorizedAccessException(
                 "الادمن فقط بامكانه اضافة نشاط.");
 
-        // =========================
-        // رفع أيقونة النشاط
-        // =========================
-
         string? iconUrl = null;
 
         if (request.Icon != null)
@@ -137,9 +133,6 @@ public class ActivityRepository : IActivityRepository
                 cancellationToken);
             }
 
-        // =========================
-        // إنشاء النشاط
-        // =========================
 
         var activity = new Activity
             {
@@ -232,9 +225,6 @@ public class ActivityRepository : IActivityRepository
             activity.CategoryId = request.CategoryId.Value;
             }
 
-        // =========================
-        // تعديل أيقونة النشاط
-        // =========================
 
         if (request.Icon != null)
             {
@@ -395,18 +385,11 @@ public class ActivityRepository : IActivityRepository
         if (question == null)
             return null;
 
-        // =========================
-        // تعديل النص
-        // =========================
 
         if (!string.IsNullOrWhiteSpace(request.QuestionText))
             {
             question.QuestionText = request.QuestionText;
             }
-
-        // =========================
-        // تغيير نوع السؤال
-        // =========================
 
         if (request.Type.HasValue &&
             request.Type.Value != question.Type)
@@ -421,9 +404,7 @@ public class ActivityRepository : IActivityRepository
 
             switch (request.Type.Value)
                 {
-                // =========================
-                // SingleChoice
-                // =========================
+         
 
                 case QuestionType.SingleChoice:
 
@@ -435,9 +416,6 @@ public class ActivityRepository : IActivityRepository
 
                     break;
 
-                // =========================
-                // MultiSelect
-                // =========================
 
                 case QuestionType.MultiSelect:
 
@@ -448,10 +426,6 @@ public class ActivityRepository : IActivityRepository
                         }
 
                     break;
-
-                // =========================
-                // Sequence
-                // =========================
 
                 case QuestionType.Sequence:
 
@@ -471,10 +445,6 @@ public class ActivityRepository : IActivityRepository
                         }
 
                     break;
-
-                // =========================
-                // Matching
-                // =========================
 
                 case QuestionType.Matching:
 
@@ -496,14 +466,8 @@ public class ActivityRepository : IActivityRepository
 
                     break;
                 }
-
-            // إذا نجحت كل الشروط فقط نغير النوع
             question.Type = request.Type.Value;
             }
-
-        // =========================
-        // تعديل صورة السؤال
-        // =========================
 
         if (request.QuestionImage != null &&
             request.QuestionImage.Length > 0)
@@ -582,37 +546,31 @@ public class ActivityRepository : IActivityRepository
         if (option == null)
             return null;
 
-        // النص - يتغير فقط إذا تم إرساله
         if (request.OptionText != null)
             {
             option.OptionText = request.OptionText;
             }
 
-        // الترتيب - يتغير فقط إذا تم إرساله
         if (request.Order.HasValue)
             {
             option.Order = request.Order.Value;
             }
 
-        // الإجابة الصحيحة - تتغير فقط إذا تم إرسالها
         if (request.IsCorrect.HasValue)
             {
             option.IsCorrect = request.IsCorrect.Value;
             }
 
-        // CorrectOrder - يتغير فقط إذا تم إرساله
         if (request.CorrectOrder.HasValue)
             {
             option.CorrectOrder = request.CorrectOrder.Value;
             }
 
-        // PairKey - يتغير فقط إذا تم إرساله
         if (request.PairKey != null)
             {
             option.PairKey = request.PairKey;
             }
 
-        // الصورة - تتغير فقط إذا تم إرسال صورة جديدة
         if (request.OptionImage != null &&
             request.OptionImage.Length > 0)
             {
@@ -633,7 +591,6 @@ public class ActivityRepository : IActivityRepository
                     cancellationToken);
             }
 
-        // لازم بعد التعديل يبقى نص أو صورة
         if (string.IsNullOrWhiteSpace(option.OptionText) &&
             string.IsNullOrWhiteSpace(option.OptionImageUrl))
             {
@@ -750,9 +707,7 @@ public class ActivityRepository : IActivityRepository
        int order,
        CancellationToken cancellationToken)
         {
-        // =========================
-        // التحقق من السؤال
-        // =========================
+  
 
         if (string.IsNullOrWhiteSpace(request.QuestionText) &&
             request.QuestionImage == null)
@@ -761,20 +716,12 @@ public class ActivityRepository : IActivityRepository
                 "يجب أن يحتوي السؤال على نص أو صورة على الأقل.");
             }
 
-        // =========================
-        // التحقق من الخيارات
-        // =========================
-
         if (request.Options == null ||
             request.Options.Count == 0)
             {
             throw new ArgumentException(
                 "يجب أن يحتوي السؤال على خيار واحد على الأقل.");
             }
-
-        // =========================
-        // رفع صورة السؤال
-        // =========================
 
         string? questionImageUrl = null;
 
@@ -785,11 +732,8 @@ public class ActivityRepository : IActivityRepository
                 "questions",
                 cancellationToken);
             }
-
-        // =========================
         // إنشاء السؤال
-        // =========================
-
+   
         var question = new ActivityQuestion
             {
             Id = Guid.NewGuid(),
@@ -805,9 +749,6 @@ public class ActivityRepository : IActivityRepository
             Order = order
             };
 
-        // =========================
-        // إنشاء الخيارات
-        // =========================
 
         foreach (var optionRequest in request.Options)
             {
@@ -848,10 +789,6 @@ public class ActivityRepository : IActivityRepository
                 });
             }
 
-        // =========================
-        // التحقق حسب نوع السؤال
-        // =========================
-
         ValidateOptionsForType(
             request.Type,
             request.Options);
@@ -862,9 +799,6 @@ public class ActivityRepository : IActivityRepository
         QuestionType type,
         List<QuestionOptionRequest> options)
         {
-        // ==========================================
-        // تحقق عام
-        // ==========================================
 
         if (options == null || options.Count == 0)
             {
@@ -874,7 +808,6 @@ public class ActivityRepository : IActivityRepository
 
         foreach (var option in options)
             {
-            // كل خيار لازم يحتوي نص أو صورة
             if (string.IsNullOrWhiteSpace(option.OptionText) &&
                 option.OptionImage == null)
                 {
@@ -882,8 +815,6 @@ public class ActivityRepository : IActivityRepository
                     "يجب أن يحتوي كل خيار على نص أو صورة على الأقل.");
                 }
             }
-
-        // منع تكرار Order
         if (options
             .GroupBy(x => x.Order)
             .Any(g => g.Count() > 1))
@@ -891,17 +822,8 @@ public class ActivityRepository : IActivityRepository
             throw new ArgumentException(
                 "لا يمكن تكرار Order بين الخيارات.");
             }
-
-        // ==========================================
-        // التحقق حسب نوع السؤال
-        // ==========================================
-
         switch (type)
             {
-            // ======================================
-            // Single Choice
-            // ======================================
-
             case QuestionType.SingleChoice:
                     {
                     if (options.Count < 2)
@@ -922,9 +844,6 @@ public class ActivityRepository : IActivityRepository
                     break;
                     }
 
-            // ======================================
-            // Multi Select
-            // ======================================
 
             case QuestionType.MultiSelect:
                     {
@@ -946,9 +865,6 @@ public class ActivityRepository : IActivityRepository
                     break;
                     }
 
-            // ======================================
-            // Sequence
-            // ======================================
 
             case QuestionType.Sequence:
                     {
@@ -957,22 +873,17 @@ public class ActivityRepository : IActivityRepository
                         throw new ArgumentException(
                             "سؤال Sequence يجب أن يحتوي على خيارين على الأقل.");
                         }
-
-                    // لازم كل خيار يكون له CorrectOrder
                     if (options.Any(x => x.CorrectOrder == null))
                         {
                         throw new ArgumentException(
                             "سؤال Sequence يجب أن يحتوي كل خيار فيه على CorrectOrder.");
                         }
 
-                    // ممنوع 0 أو رقم سالب
                     if (options.Any(x => x.CorrectOrder <= 0))
                         {
                         throw new ArgumentException(
                             "CorrectOrder يجب أن يبدأ من 1.");
                         }
-
-                    // ممنوع تكرار CorrectOrder
                     if (options
                         .GroupBy(x => x.CorrectOrder)
                         .Any(g => g.Count() > 1))
@@ -980,8 +891,6 @@ public class ActivityRepository : IActivityRepository
                         throw new ArgumentException(
                             "لا يمكن تكرار CorrectOrder بين خيارات Sequence.");
                         }
-
-                    // لازم يكون الترتيب 1,2,3,... بدون أرقام مفقودة
                     var correctOrders = options
                         .Select(x => x.CorrectOrder!.Value)
                         .OrderBy(x => x)
@@ -999,10 +908,6 @@ public class ActivityRepository : IActivityRepository
                     break;
                     }
 
-            // ======================================
-            // Matching
-            // ======================================
-
             case QuestionType.Matching:
                     {
                     if (options.Count < 2)
@@ -1010,16 +915,12 @@ public class ActivityRepository : IActivityRepository
                         throw new ArgumentException(
                             "سؤال Matching يجب أن يحتوي على خيارين على الأقل.");
                         }
-
-                    // كل خيار لازم PairKey
                     if (options.Any(x =>
                         string.IsNullOrWhiteSpace(x.PairKey)))
                         {
                         throw new ArgumentException(
                             "سؤال Matching يجب أن يحتوي كل خيار فيه على PairKey.");
                         }
-
-                    // كل PairKey لازم يظهر مرتين بالضبط
                     var groups = options
                         .GroupBy(x => x.PairKey!.Trim());
 
@@ -1031,10 +932,6 @@ public class ActivityRepository : IActivityRepository
 
                     break;
                     }
-
-            // ======================================
-            // نوع غير معروف
-            // ======================================
 
             default:
                 throw new ArgumentException(
