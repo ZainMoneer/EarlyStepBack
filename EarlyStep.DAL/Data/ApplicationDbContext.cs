@@ -5,13 +5,13 @@ using Microsoft.EntityFrameworkCore;
 namespace EarlyStep.DAL.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
-    {
+{
     public ApplicationDbContext(
         DbContextOptions<ApplicationDbContext> options)
         : base(options)
-        {
+    {
 
-        }
+    }
 
 
     public DbSet<Child> Children { get; set; }
@@ -24,7 +24,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<TrainingPlan> TrainingPlans { get; set; }
 
     public DbSet<TrainingPlanActivity> TrainingPlanActivities
-        { get; set; }
+    { get; set; }
 
     public DbSet<ActivityAttempt> ActivityAttempts { get; set; }
 
@@ -45,7 +45,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<PasswordResetCode> passwordRestCodes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
-        {
+    {
         base.OnModelCreating(builder);
 
         builder.ApplyConfigurationsFromAssembly(
@@ -63,6 +63,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .WithMany(u => u.SpecialistChildren)
             .HasForeignKey(c => c.SpecialistId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Child>()
+    .HasOne(c => c.Teacher)
+    .WithMany()
+    .HasForeignKey(c => c.TeacherId)
+    .OnDelete(DeleteBehavior.SetNull);
 
         builder.Entity<Child>()
             .Property(c => c.Gender)
@@ -201,5 +207,5 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     .HasConversion<string>();
 
 
-        }
     }
+}

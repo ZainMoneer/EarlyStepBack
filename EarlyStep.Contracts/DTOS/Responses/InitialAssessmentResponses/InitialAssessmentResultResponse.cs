@@ -2,7 +2,7 @@
 namespace EarlyStep.Contracts.DTOS.Responses.InitialAssessmentResponses;
 
 public class InitialAssessmentResultResponse
-    {
+{
     public Guid ChildId { get; set; }
 
     public string ChildName { get; set; } = string.Empty;
@@ -14,4 +14,4 @@ public class InitialAssessmentResultResponse
     public double OverallScore { get; set; }
 
     public List<CategoryResultDto> Categories { get; set; } = [];
-    }
+}

@@ -1,7 +1,7 @@
 ﻿namespace EarlyStep.Contracts.DTOS.Responses.ReportResponses;
 
 public class ReportResponse
-    {
+{
     public Guid Id { get; set; }
 
     public Guid ChildId { get; set; }
@@ -19,4 +19,4 @@ public class ReportResponse
     public string Recommendations { get; set; }
 
     public DateTime CreatedAt { get; set; }
-    }
+}

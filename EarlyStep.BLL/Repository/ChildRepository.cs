@@ -8,17 +8,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EarlyStep.BLL.Repository;
 
-public class ChildRepository : IChildRepository
+public class ParentRepository : IParentRepository
 {
     private readonly ApplicationDbContext _context;
 
-    public ChildRepository(ApplicationDbContext context)
+    public ParentRepository(ApplicationDbContext context)
     {
         _context = context;
     }
 
 
-    public async Task<ChildResponse> CreateAsync(
+    public async Task<ChildResponse> CreateChildAsync(
         Guid parentId,
         CreateChildRequest request,
         CancellationToken cancellationToken = default)
@@ -27,7 +27,7 @@ public class ChildRepository : IChildRepository
         {
             Id = Guid.NewGuid(),
             FullName = request.FullName,
-            BirthDate = request.BirthDate,
+            Age = request.Age,
             Gender = request.Gender!.Value,
             ParentId = parentId
         };
@@ -56,7 +56,7 @@ public class ChildRepository : IChildRepository
     }
 
 
-    public async Task<ChildResponse?> UpdateAsync(
+    public async Task<ChildResponse?> UpdateChildInfoAsync(
         Guid childId,
         Guid parentId,
         UpdateChildRequest request,
@@ -73,8 +73,8 @@ public class ChildRepository : IChildRepository
         if (!string.IsNullOrWhiteSpace(request.FullName))
             child.FullName = request.FullName;
 
-        if (request.BirthDate.HasValue)
-            child.BirthDate = request.BirthDate.Value;
+        if (request.Age.HasValue)
+            child.Age = request.Age.Value;
 
         if (request.Gender.HasValue)
             child.Gender = request.Gender.Value;
@@ -85,7 +85,7 @@ public class ChildRepository : IChildRepository
     }
 
 
-    public async Task<bool> DeleteAsync(
+    public async Task<bool> DeleteChildAsync(
         Guid childId,
         Guid parentId,
         CancellationToken cancellationToken = default)
@@ -146,7 +146,7 @@ public class ChildRepository : IChildRepository
         {
             Id = child.Id,
             FullName = child.FullName,
-            Age = AgeCalculator.CalculateAge(child.BirthDate),
+            Age = child.Age,
             Gender = child.Gender,
 
             GamesCount = gamesCount,
@@ -156,105 +156,16 @@ public class ChildRepository : IChildRepository
         };
     }
 
-
-    public async Task<ChildActivitiesResponse> GetAssignedGamesAsync(
-    Guid childId,
-    CancellationToken cancellationToken = default)
-    {
-        var games = await _context.TrainingPlanActivities
-            .AsNoTracking()
-            .Where(tpa =>
-                tpa.TrainingPlan.ChildId == childId &&
-                tpa.Activity.Type == ActivityType.ألعاب)
-            .OrderByDescending(tpa => tpa.AssignedAt)
-            .Select(tpa => new ChildActivityResponse
-            {
-                Id = tpa.ActivityId,
-                Title = tpa.Activity.Title
-            })
-            .ToListAsync(cancellationToken);
-
-        return new ChildActivitiesResponse
-        {
-            Count = games.Count,
-            Activities = games
-        };
-    }
-    public async Task<ChildActivitiesResponse> GetAssignedTestsAsync(
-    Guid childId,
-    CancellationToken cancellationToken = default)
-    {
-        var tests = await _context.TrainingPlanActivities
-            .AsNoTracking()
-            .Where(tpa =>
-                tpa.TrainingPlan.ChildId == childId &&
-                tpa.Activity.Type == ActivityType.اختبارات)
-            .OrderByDescending(tpa => tpa.AssignedAt)
-            .Select(tpa => new ChildActivityResponse
-            {
-                Id = tpa.ActivityId,
-                Title = tpa.Activity.Title
-            })
-            .ToListAsync(cancellationToken);
-
-        return new ChildActivitiesResponse
-        {
-            Count = tests.Count,
-            Activities = tests
-        };
-    }
-    public async Task<ChildReportsResponse> GetReportsAsync(
-    Guid childId,
-    CancellationToken cancellationToken = default)
-    {
-        var reports = await _context.Reports
-            .AsNoTracking()
-            .Where(r => r.ChildId == childId)
-            .OrderByDescending(r => r.CreatedAt)
-            .Select(r => new ChildReportItemResponse
-            {
-                Id = r.Id,
-                Title = r.Title
-            })
-            .ToListAsync(cancellationToken);
-
-        return new ChildReportsResponse
-        {
-            Count = reports.Count,
-            Reports = reports
-        };
-    }
-    public async Task<ReportDetailsResponse?> GetReportDetailsAsync(
-    Guid childId,
-    Guid reportId,
-    CancellationToken cancellationToken = default)
-    {
-        return await _context.Reports
-            .AsNoTracking()
-            .Where(r =>
-                r.Id == reportId &&
-                r.ChildId == childId)
-            .Select(r => new ReportDetailsResponse
-            {
-                Id = r.Id,
-                Title = r.Title,
-                Weaknesses = r.Weaknesses,
-                Recommendations = r.Recommendations,
-                CreatedAt = r.CreatedAt
-            })
-            .FirstOrDefaultAsync(cancellationToken);
-    }
-
     private static ChildResponse ToResponse(Child child)
     {
         return new ChildResponse
         {
             Id = child.Id,
             FullName = child.FullName,
-            Age = AgeCalculator.CalculateAge(child.BirthDate),
+            Age = child.Age,
             Gender = child.Gender,
             ParentId = child.ParentId
         };
-
     }
+
 }

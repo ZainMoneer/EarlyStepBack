@@ -1,4 +1,4 @@
-﻿namespace EarlyStep.Contracts.DTOS.Responses.AdminResponses;
+﻿namespace EarlyStep.Contracts.DTOS.Responses.ActivityResponses;
 
 public class PlayableActivityResponse
 {

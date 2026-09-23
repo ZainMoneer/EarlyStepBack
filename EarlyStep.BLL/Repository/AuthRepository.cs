@@ -11,7 +11,7 @@ using System.Text;
 namespace EarlyStep.BLL.Repository;
 
 public class AuthRepository : IAuthRepository
-    {
+{
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly ITokenService _tokenService;
@@ -26,18 +26,18 @@ public class AuthRepository : IAuthRepository
         RoleManager<ApplicationRole> roleManager,
         ITokenService tokenService,
         ApplicationDbContext dbContext)
-        {
+    {
         _userManager = userManager;
         _signInManager = signInManager;
         _tokenService = tokenService;
         _roleManager = roleManager;
         _dbContext = dbContext;
 
-            }
+    }
     public async Task<RegisterResponse?> RegisterAsync(
      RegisterRequests register,
      CancellationToken cancellationToken = default)
-        {
+    {
         if (register.Password != register.ConfirmPassword)
             return null;
 
@@ -57,42 +57,42 @@ public class AuthRepository : IAuthRepository
             return null;
 
         var user = new ApplicationUser
-            {
+        {
             FullName = register.FullName,
             Email = register.Email,
             UserName = register.Email
-            };
+        };
 
         var result = await _userManager.CreateAsync(
             user,
             register.Password);
 
         if (!result.Succeeded)
-            {
+        {
             var errors = result.Errors
                 .Select(e => e.Description);
 
             throw new Exception(
                 string.Join(", ", errors));
-            }
+        }
 
         if (!await _roleManager.RoleExistsAsync(register.Role))
-            {
+        {
             var roleResult = await _roleManager.CreateAsync(
                 new ApplicationRole
-                    {
+                {
                     Name = register.Role
-                    });
+                });
 
             if (!roleResult.Succeeded)
-                {
+            {
                 var errors = roleResult.Errors
                     .Select(e => e.Description);
 
                 throw new Exception(
                     string.Join(", ", errors));
-                }
             }
+        }
 
         var addToRoleResult =
             await _userManager.AddToRoleAsync(
@@ -100,24 +100,24 @@ public class AuthRepository : IAuthRepository
                 register.Role);
 
         if (!addToRoleResult.Succeeded)
-            {
+        {
             var errors = addToRoleResult.Errors
                 .Select(e => e.Description);
 
             throw new Exception(
                 string.Join(", ", errors));
-            }
+        }
 
         return new RegisterResponse
-            {
+        {
             Message = "تم إنشاء الحساب بنجاح.",
             Role = register.Role
-            };
-        }
+        };
+    }
     public async Task<AuthResponse?> LoginAsync(
         LoginRequests login,
         CancellationToken cancellationToken = default)
-        {
+    {
         var user = await _userManager.FindByEmailAsync(login.Email);
 
         if (user == null)
@@ -147,36 +147,36 @@ public class AuthRepository : IAuthRepository
         response.Role = roles.FirstOrDefault();
 
         return response;
-        }
+    }
 
     public async Task<IdentityResult> ConfirmEmailAsync(
             string userId,
             string token,
             CancellationToken cancellationToken = default)
-        {
+    {
         var user = await _userManager.FindByIdAsync(userId);
 
         if (user == null)
-            {
+        {
             return IdentityResult.Failed(
                 new IdentityError
-                    {
+                {
                     Description = "User not found."
-                    });
-            }
+                });
+        }
 
         var decodedToken =
             Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(token));
 
         return await _userManager.ConfirmEmailAsync(user, decodedToken);
-        }
+    }
 
 
     public async Task<IdentityResult> ChangePasswordAsync(
         string userId,
         ChangePasswordRequest request,
         CancellationToken cancellationToken = default)
-        {
+    {
         if (request.NewPassword != request.ConfirmPassword)
             return IdentityResult.Failed(new IdentityError { Description = "كلمتا المرور الجديدتين غير متطابقتين." });
 
@@ -185,32 +185,32 @@ public class AuthRepository : IAuthRepository
             return IdentityResult.Failed(new IdentityError { Description = "المستخدم غير موجود." });
 
         return await _userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
-        }
+    }
     public async Task<string?> ForgotPassword(ForgotPasswordRequest request, CancellationToken cancellationToken = default)
-        {
+    {
         var user = await _userManager.FindByEmailAsync(request.Email);
         if (user == null) return null;
 
         var code = new Random().Next(1000, 9999).ToString();
 
         var resetCode = new PasswordResetCode
-            {
+        {
             Code = code,
             ExpirationCode = DateTime.Now.AddMinutes(15),
             UserId = user.Id
-            };
+        };
         _dbContext.passwordRestCodes.Add(resetCode);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return code;
-        }
+    }
 
 
     public async Task<IdentityResult> ResetPasswordAsync(ResetPasswordRequest req, CancellationToken ct = default)
-        {
+    {
         if (req.NewPassword != req.ConfirmPassword)
             return IdentityResult.Failed(new IdentityError { Description = "كلمتا المرور الجديدتين غير متطابقتين." });
 
-      
+
         var user = await _userManager.FindByEmailAsync(req.Email);
         if (user is null)
             return IdentityResult.Failed(new IdentityError { Description = "User not found." });
@@ -242,10 +242,10 @@ public class AuthRepository : IAuthRepository
 
             var hasPassword = await _userManager.HasPasswordAsync(user);
             if (hasPassword)
-                {
+            {
                 var remove = await _userManager.RemovePasswordAsync(user);
                 if (!remove.Succeeded) return remove;
-                }
+            }
             // هلا بدي اضيف الباسورد الجديد + احدث الكود انه استعمل والوقت الي استعمل فيه
 
             var add = await _userManager.AddPasswordAsync(user, req.NewPassword);
@@ -259,6 +259,6 @@ public class AuthRepository : IAuthRepository
 
             return IdentityResult.Success;
         });
-        }
-
     }
+
+}

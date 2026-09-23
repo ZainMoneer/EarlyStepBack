@@ -37,6 +37,9 @@ namespace EarlyStep.DAL.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("IconUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -113,6 +116,9 @@ namespace EarlyStep.DAL.Migrations
                     b.Property<Guid>("ActivityId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Order")
                         .HasColumnType("int");
 
@@ -120,7 +126,6 @@ namespace EarlyStep.DAL.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("QuestionText")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Type")
@@ -268,8 +273,8 @@ namespace EarlyStep.DAL.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("BirthDate")
-                        .HasColumnType("datetime2");
+                    b.Property<int>("Age")
+                        .HasColumnType("int");
 
                     b.Property<string>("FullName")
                         .IsRequired()
@@ -285,11 +290,16 @@ namespace EarlyStep.DAL.Migrations
                     b.Property<Guid?>("SpecialistId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("TeacherId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ParentId");
 
                     b.HasIndex("SpecialistId");
+
+                    b.HasIndex("TeacherId");
 
                     b.ToTable("Children");
                 });
@@ -450,6 +460,9 @@ namespace EarlyStep.DAL.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("IsCorrect")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
                     b.Property<string>("OptionImageUrl")
@@ -790,9 +803,16 @@ namespace EarlyStep.DAL.Migrations
                         .HasForeignKey("SpecialistId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("EarlyStep.DAL.Model.ApplicationUser", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Parent");
 
                     b.Navigation("Specialist");
+
+                    b.Navigation("Teacher");
                 });
 
             modelBuilder.Entity("EarlyStep.DAL.Model.Conversation", b =>

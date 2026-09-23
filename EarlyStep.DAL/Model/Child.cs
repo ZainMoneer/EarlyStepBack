@@ -12,7 +12,7 @@ public class Child
 
 
     public string FullName { get; set; }
-    public DateTime BirthDate { get; set; }
+    public int Age { get; set; }
     public Gender Gender { get; set; }
 
     public Guid ParentId { get; set; }
@@ -21,6 +21,9 @@ public class Child
 
     public Guid? SpecialistId { get; set; }
     public ApplicationUser? Specialist { get; set; }
+
+    public Guid? TeacherId { get; set; }
+    public ApplicationUser? Teacher { get; set; }
 
     public InitialAssessment? InitialAssessment { get; set; }
 

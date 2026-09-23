@@ -8,19 +8,19 @@ using Microsoft.EntityFrameworkCore;
 namespace EarlyStep.BLL.Repository;
 
 public class InitialAssessmentRepository : IInitialAssessmentRepository
-    {
+{
     private readonly ApplicationDbContext _context;
 
     public InitialAssessmentRepository(
         ApplicationDbContext context)
-        {
+    {
         _context = context;
-        }
+    }
 
     public async Task<InitialAssessmentCategoriesResponse>
     GetInitialAssessmentCategoriesAsync(
         CancellationToken cancellationToken = default)
-        {
+    {
         var categories = await _context.Categories
             .Where(c =>
                 !c.IsDeleted &&
@@ -28,25 +28,25 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
             .OrderBy(c => c.InitialAssessmentOrder)
             .Select(c =>
                 new InitialAssessmentCategoryResponse
-                    {
+                {
                     Id = c.Id,
 
                     Name = c.Name,
 
                     Order =
                         c.InitialAssessmentOrder
-                    })
+                })
             .ToListAsync(cancellationToken);
 
         return new InitialAssessmentCategoriesResponse
-            {
+        {
             Categories = categories
-            };
-        }
+        };
+    }
     public async Task<bool> AddCategoryToInitialAssessmentAsync(
        Guid categoryId,
        CancellationToken cancellationToken = default)
-        {
+    {
         var category = await _context.Categories
             .FirstOrDefaultAsync(
                 c =>
@@ -78,21 +78,21 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
                 cancellationToken);
 
         if (config != null)
-            {
+        {
             // إرجاع Config
             config.IsDeleted = false;
 
             // إرجاع الأسئلة التي كانت مختارة سابقًا
             foreach (var question in config.SelectedQuestions)
-                {
-                question.IsDeleted = false;
-                }
-            }
-        else
             {
+                question.IsDeleted = false;
+            }
+        }
+        else
+        {
             // أول مرة نضيف التصنيف
             config = new InitialAssessmentConfig
-                {
+            {
                 Id = Guid.NewGuid(),
 
                 CategoryId = categoryId,
@@ -100,20 +100,20 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
                 IsDeleted = false,
 
                 SelectedQuestions = []
-                };
+            };
 
             _context.InitialAssessmentConfigs.Add(config);
-            }
+        }
 
         await _context.SaveChangesAsync(cancellationToken);
 
         return true;
-        }
+    }
 
     public async Task<bool> RemoveCategoryFromInitialAssessmentAsync(
         Guid categoryId,
         CancellationToken cancellationToken = default)
-        {
+    {
         var category = await _context.Categories
             .FirstOrDefaultAsync(
                 c =>
@@ -137,24 +137,24 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
             .ToListAsync(cancellationToken);
 
         foreach (var config in configs)
-            {
+        {
             config.IsDeleted = true;
 
             foreach (var question in config.SelectedQuestions)
-                {
+            {
                 question.IsDeleted = true;
-                }
             }
+        }
 
         await _context.SaveChangesAsync(
             cancellationToken);
 
         return true;
-        }
+    }
     public async Task<bool> AddQuestionsToInitialAssessmentAsync(
         AddInitialAssessmentQuestionsRequest request,
         CancellationToken cancellationToken = default)
-        {
+    {
         if (request.QuestionIds == null || request.QuestionIds.Count == 0)
             return false;
 
@@ -192,7 +192,7 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
         // 4. تعامل مع كل Category
         foreach (var category in categories)
-            {
+        {
             // جيب الـ Config الموجود سواء كان Active أو Soft Deleted
             var config = await _context.InitialAssessmentConfigs
                 .FirstOrDefaultAsync(
@@ -201,24 +201,24 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
             // إذا ما في Config أنشئ واحد
             if (config == null)
-                {
+            {
                 config = new InitialAssessmentConfig
-                    {
+                {
                     Id = Guid.NewGuid(),
                     CategoryId = category.Id,
                     IsDeleted = false
-                    };
+                };
 
                 _context.InitialAssessmentConfigs.Add(config);
 
                 await _context.SaveChangesAsync(cancellationToken);
-                }
+            }
             else
-                {
+            {
                 // رجع الـ Config إذا كان Soft Deleted
                 if (config.IsDeleted)
                     config.IsDeleted = false;
-                }
+            }
 
             // 5. الأسئلة التابعة لهذا التصنيف
             var categoryQuestions = questions
@@ -240,42 +240,42 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
             // 8. أضف الأسئلة
             foreach (var question in categoryQuestions)
-                {
+            {
                 var existingQuestion = selectedQuestions
                     .FirstOrDefault(q => q.QuestionId == question.Id);
 
                 if (existingQuestion != null)
-                    {
+                {
                     // إذا كان موجود لكنه Soft Deleted
                     if (existingQuestion.IsDeleted)
-                        {
+                    {
                         existingQuestion.IsDeleted = false;
-                        }
+                    }
 
                     continue;
-                    }
+                }
 
                 _context.InitialAssessmentSelectedQuestions.Add(
                     new InitialAssessmentSelectedQuestion
-                        {
+                    {
                         Id = Guid.NewGuid(),
                         InitialAssessmentConfigId = config.Id,
                         QuestionId = question.Id,
                         Order = order++,
                         IsDeleted = false
-                        });
-                }
+                    });
             }
+        }
 
         await _context.SaveChangesAsync(cancellationToken);
 
         return true;
-        }
+    }
 
     public async Task<bool> RemoveQuestionFromInitialAssessmentAsync(
         Guid questionId,
         CancellationToken cancellationToken = default)
-        {
+    {
         var selectedQuestion =
             await _context.InitialAssessmentSelectedQuestions
                 .FirstOrDefaultAsync(
@@ -295,14 +295,14 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
             cancellationToken);
 
         return true;
-        }
+    }
 
 
     public async Task<InitialAssessmentStartResponse?>
         StartInitialAssessmentAsync(
             Guid childId,
             CancellationToken cancellationToken = default)
-        {
+    {
         // 1. نتأكد أن الطفل موجود
         var childExists = await _context.Children
             .AnyAsync(
@@ -352,7 +352,7 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
         var categories = configs
             .Select(config =>
                 new InitialAssessmentCategoryDetailsResponse
-                    {
+                {
                     Id = config.Category.Id,
 
                     Name = config.Category.Name,
@@ -367,7 +367,7 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
                         .Select(selectedQuestion =>
                             new InitialAssessmentQuestionResponse
-                                {
+                            {
                                 Id =
                                     selectedQuestion.Question.Id,
 
@@ -391,7 +391,7 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
                                         .Select(o =>
                                             new InitialAssessmentQuestionOptionResponse
-                                                {
+                                            {
                                                 Id = o.Id,
 
                                                 OptionText =
@@ -399,11 +399,11 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
                                                 OptionImageUrl =
                                                     o.OptionImageUrl
-                                                })
+                                            })
                                         .ToList()
-                                })
+                            })
                         .ToList()
-                    })
+                })
             .OrderBy(c => c.Order)
             .ToList();
 
@@ -415,26 +415,26 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
         // 7. ننشئ محاولة التقييم الخاصة بالطفل
         var assessment = new InitialAssessment
-            {
+        {
             Id = Guid.NewGuid(),
 
             ChildId = childId,
 
             OverallScore = 0
-            };
+        };
 
 
         // 8. نثبت أسئلة هذه المحاولة
         foreach (var config in configs)
-            {
+        {
             foreach (var selectedQuestion in config.SelectedQuestions)
-                {
+            {
                 if (selectedQuestion.IsDeleted)
                     continue;
 
                 assessment.QuestionResults.Add(
                     new InitialAssessmentQuestionResult
-                        {
+                    {
                         Id = Guid.NewGuid(),
 
                         InitialAssessmentId =
@@ -447,9 +447,9 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
                         IsCorrect = null,
 
-                        });
-                }
+                    });
             }
+        }
 
 
         // 9. نضيف التقييم
@@ -463,18 +463,18 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
         // 11. نرجع AssessmentId + الأسئلة
         return new InitialAssessmentStartResponse
-            {
+        {
             AssessmentId = assessment.Id,
 
             Categories = categories
-            };
-        }
+        };
+    }
     public async Task<SubmitAnswerResponse?>
         SubmitInitialAssessmentAnswerAsync(
             Guid assessmentId,
             SubmitInitialAssessmentAnswerRequest request,
             CancellationToken cancellationToken = default)
-        {
+    {
         // 1. التأكد أن التقييم موجود
         var assessment = await _context.InitialAssessments
             .FirstOrDefaultAsync(
@@ -482,10 +482,10 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
                 cancellationToken);
 
         if (assessment == null)
-            {
+        {
             throw new KeyNotFoundException(
                 $"التقييم غير موجود. AssessmentId: {assessmentId}");
-            }
+        }
 
 
         // 2. التأكد أن السؤال موجود في قاعدة البيانات
@@ -496,10 +496,10 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
                 cancellationToken);
 
         if (question == null)
-            {
+        {
             throw new KeyNotFoundException(
                 $"السؤال غير موجود. QuestionId: {request.QuestionId}");
-            }
+        }
 
 
         // 3. التأكد أن السؤال موجود ضمن هذا التقييم
@@ -512,12 +512,12 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
                     cancellationToken);
 
         if (questionResult == null)
-            {
+        {
             throw new InvalidOperationException(
                 $"السؤال غير موجود ضمن هذا التقييم. " +
                 $"AssessmentId: {assessmentId}, " +
                 $"QuestionId: {request.QuestionId}");
-            }
+        }
 
 
         // 4. التأكد أن الخيار موجود
@@ -526,31 +526,31 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
                 o => o.Id == request.SelectedOptionId);
 
         if (selectedOption == null)
-            {
+        {
             throw new KeyNotFoundException(
                 $"الخيار المحدد غير موجود أو لا يتبع هذا السؤال. " +
                 $"QuestionId: {request.QuestionId}, " +
                 $"SelectedOptionId: {request.SelectedOptionId}");
-            }
+        }
 
 
         // 5. التأكد أن الخيار تابع للسؤال
         if (selectedOption.QuestionId != request.QuestionId)
-            {
+        {
             throw new InvalidOperationException(
                 $"الخيار المحدد لا ينتمي إلى السؤال. " +
                 $"QuestionId: {request.QuestionId}, " +
                 $"SelectedOptionId: {request.SelectedOptionId}");
-            }
+        }
 
 
         // 6. التأكد أن السؤال لم تتم الإجابة عليه مسبقًا
         if (questionResult.IsCorrect != null)
-            {
+        {
             throw new InvalidOperationException(
                 $"تمت الإجابة على هذا السؤال مسبقًا. " +
                 $"QuestionId: {request.QuestionId}");
-            }
+        }
 
 
         // 7. تحديد صحة الإجابة
@@ -571,18 +571,18 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
         // 9. إرجاع النتيجة
         return new SubmitAnswerResponse
-            {
+        {
             QuestionId = request.QuestionId,
             IsCorrect = isCorrect
-            };
-        }
+        };
+    }
 
 
     public async Task<InitialAssessmentResultResponse?>
     CompleteInitialAssessmentAsync(
         Guid assessmentId,
         CancellationToken cancellationToken = default)
-        {
+    {
         var assessment = await _context.InitialAssessments
         .Include(a => a.Child)
             .ThenInclude(c => c.Parent)
@@ -607,9 +607,9 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
         // 3. نتأكد أن كل الأسئلة انجاوبت
         if (results.Count == 0 ||
             results.Any(r => r.IsCorrect == null))
-            {
+        {
             return null;
-            }
+        }
 
 
         // 4. نحسب عدد الأسئلة الصحيحة
@@ -630,11 +630,11 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
         // 7. نحسب نتيجة كل Category
         var categories = results
             .GroupBy(r => new
-                {
+            {
                 r.Question.Activity.CategoryId,
                 CategoryName =
                     r.Question.Activity.Category.Name
-                })
+            })
             .Select(group =>
             {
                 var categoryTotal =
@@ -649,13 +649,13 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
                     categoryTotal * 100;
 
                 return new CategoryResultDto
-                    {
+                {
                     CategoryName =
                         group.Key.CategoryName,
 
                     Percentage =
                         (int)Math.Round(percentage)
-                    };
+                };
             })
             .ToList();
 
@@ -669,7 +669,7 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
             cancellationToken);
 
         return new InitialAssessmentResultResponse
-            {
+        {
             ChildId = assessment.ChildId,
 
             ChildName = assessment.Child.FullName,
@@ -681,7 +681,7 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
             OverallScore = overallScore,
 
             Categories = categories
-            };
-        }
-
+        };
     }
+
+}

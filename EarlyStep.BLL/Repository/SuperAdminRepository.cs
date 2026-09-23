@@ -176,8 +176,7 @@ public class SuperAdminRepository : ISuperAdminRepository
 
                 FullName = x.FullName,
 
-                BirthDate = x.BirthDate,
-
+                Age = x.Age,
                 Gender = x.Gender.ToString(),
 
                 ParentId = x.ParentId,

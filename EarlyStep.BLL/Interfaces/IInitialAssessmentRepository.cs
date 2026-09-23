@@ -4,7 +4,7 @@ using EarlyStep.Contracts.DTOS.Responses.InitialAssessmentResponses;
 namespace EarlyStep.BLL.Interfaces;
 
 public interface IInitialAssessmentRepository
-    {
+{
     // Categories
 
     Task<bool> AddCategoryToInitialAssessmentAsync(
@@ -44,4 +44,4 @@ public interface IInitialAssessmentRepository
         Guid assessmentId,
         CancellationToken cancellationToken = default);
 
-    }
+}

@@ -5,13 +5,13 @@ public class ChildAdminResponse
 {
     public Guid Id { get; set; }
 
-    public string FullName { get; set; } = string.Empty;
+    public string FullName { get; set; }
 
-    public DateTime BirthDate { get; set; }
+    public int Age { get; set; }
 
-    public string Gender { get; set; } = string.Empty;
+    public string Gender { get; set; }
 
     public Guid ParentId { get; set; }
 
-    public string ParentName { get; set; } = string.Empty;
+    public string ParentName { get; set; }
 }

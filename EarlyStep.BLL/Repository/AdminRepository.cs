@@ -1,6 +1,8 @@
 ﻿using EarlyStep.BLL.Interfaces;
 using EarlyStep.Contracts.DTOS.Requests.AdminRequests;
+using EarlyStep.Contracts.DTOS.Requests.CategoryRequests;
 using EarlyStep.Contracts.DTOS.Responses.AdminResponses;
+using EarlyStep.Contracts.DTOS.Responses.CategoryResponses;
 using EarlyStep.DAL.Data;
 using EarlyStep.DAL.Model;
 using Microsoft.AspNetCore.Identity;
@@ -158,8 +160,6 @@ public class AdminRepository : IAdminRepository
 
                 Email = user.Email ?? "",
 
-                PhoneNumber = user.PhoneNumber,
-
                 Role = role,
 
                 EmailConfirmed = user.EmailConfirmed,
@@ -276,8 +276,7 @@ public class AdminRepository : IAdminRepository
 
                     FullName = x.FullName,
 
-                    BirthDate = x.BirthDate,
-
+                    Age = x.Age,
                     Gender = x.Gender.ToString(),
 
                     ParentId = x.ParentId,
@@ -309,8 +308,7 @@ public class AdminRepository : IAdminRepository
 
                     FullName = x.FullName,
 
-                    BirthDate = x.BirthDate,
-
+                    Age = x.Age,
                     Gender = x.Gender.ToString(),
 
                     ParentId = x.ParentId,
@@ -345,7 +343,7 @@ public class AdminRepository : IAdminRepository
 
                     FullName = x.FullName,
 
-                    BirthDate = x.BirthDate,
+                    Age = x.Age,
 
                     Gender = x.Gender.ToString(),
 
@@ -373,8 +371,6 @@ public class AdminRepository : IAdminRepository
 
             Email = user.Email ?? "",
 
-            PhoneNumber = user.PhoneNumber,
-
             Role = role,
 
             EmailConfirmed = user.EmailConfirmed,
@@ -385,5 +381,84 @@ public class AdminRepository : IAdminRepository
         };
     }
 
+    public async Task<List<CategoryResponse>> GetAllCategoriesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Categories
+            .Where(c => !c.IsDeleted)
+            .OrderBy(c => c.Name)
+            .Select(c => new CategoryResponse
+            {
+                Id = c.Id,
+                Name = c.Name,
+                IsDeleted = c.IsDeleted,
+                IsInInitialAssessment = c.IsInInitialAssessment,
+            })
+            .ToListAsync(cancellationToken);
+    }
+    public async Task<CategoryResponse> CreateCategoryAsync(CreateCategoryRequest request, CancellationToken cancellationToken = default)
+    {
+        var category = new Category
+        {
+            Id = Guid.NewGuid(),
+            Name = request.Name
+        };
 
+        _context.Categories.Add(category);
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return new CategoryResponse
+        {
+            Id = category.Id,
+            Name = category.Name
+        };
+    }
+
+
+    public async Task<CategoryResponse?> UpdateCategoryAsync(
+    Guid id,
+    UpdateCategoryRequest request,
+    CancellationToken cancellationToken = default)
+    {
+        var category = await _context.Categories
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+        if (category == null)
+            return null;
+
+        category.Name = request.Name;
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return new CategoryResponse
+        {
+            Id = category.Id,
+            Name = category.Name,
+
+
+        };
+    }
+
+    public async Task<bool> DeleteCategoryAsync(
+      Guid id,
+      CancellationToken cancellationToken = default)
+    {
+        var category = await _context.Categories
+            .Include(c => c.Activities)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+        if (category == null)
+            return false;
+
+        category.IsDeleted = true;
+
+        foreach (var activity in category.Activities)
+        {
+            activity.IsDeleted = true;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
 }

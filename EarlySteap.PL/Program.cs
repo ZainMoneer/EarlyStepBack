@@ -66,7 +66,7 @@ builder.Services
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
-            {
+        {
             ValidateIssuer = true,
             ValidateAudience = true,
             ValidateLifetime = true,
@@ -80,25 +80,25 @@ builder.Services
       ),
 
             RoleClaimType = ClaimTypes.Role
-            };
+        };
 
         // SignalR can't set an Authorization header on the websocket handshake,
         // so it sends the token as ?access_token=... instead.
         options.Events = new JwtBearerEvents
-            {
+        {
             OnMessageReceived = context =>
                 {
                     var accessToken = context.Request.Query["access_token"];
 
                     if (!string.IsNullOrEmpty(accessToken) &&
                         context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
-                        {
+                    {
                         context.Token = accessToken;
-                        }
+                    }
 
                     return Task.CompletedTask;
                 }
-            };
+        };
     });
 
 // Authorization
@@ -110,15 +110,18 @@ builder.Services.AddSignalR();
 // Dependency Injection
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<ITokenService, TokenRepository>();
-builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
-builder.Services.AddScoped<IChildRepository, ChildRepository>();
+builder.Services.AddScoped<IParentRepository, ParentRepository>();
 builder.Services.AddTransient<IEmailSender, EmailSenderService>();
 builder.Services.AddScoped<ISuperAdminRepository, SuperAdminRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<IActivityRepository, ActivityRepository>();
 builder.Services.AddScoped<IInitialAssessmentRepository, InitialAssessmentRepository>();
 builder.Services.AddScoped<IReportRepository, ReportRepository>();
+builder.Services.AddScoped<ISpecialistRepository, SpecialistRepository>();
+builder.Services.AddScoped<ITeacherRepository, TeacherRepository>();
+
+
 
 
 
@@ -127,14 +130,14 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
     options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.OpenApiSecurityScheme
-        {
+    {
         Name = "Authorization",
         Type = Microsoft.OpenApi.SecuritySchemeType.Http,
         Scheme = "Bearer",
         BearerFormat = "JWT",
         In = Microsoft.OpenApi.ParameterLocation.Header,
         Description = "حط التوكن هون بس (بدون كلمة Bearer)، مثال: eyJhbGciOi..."
-        });
+    });
 
     options.AddSecurityRequirement(_ => new Microsoft.OpenApi.OpenApiSecurityRequirement
         {
@@ -147,7 +150,7 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
-    {
+{
     var services = scope.ServiceProvider;
 
     var userManager =
@@ -159,7 +162,7 @@ using (var scope = app.Services.CreateScope())
     await IdentitySeeder.SeedAsync(
         userManager,
         roleManager);
-    }
+}
 
 //if (app.Environment.IsDevelopment())
 //    {

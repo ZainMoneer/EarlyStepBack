@@ -3,7 +3,7 @@
 namespace EarlyStep.DAL.Model;
 
 public class PasswordResetCode
-    {
+{
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public ApplicationUser User { get; set; }
@@ -19,4 +19,4 @@ public class PasswordResetCode
 
     /// When it was consumed 
     public DateTime? UsedUtc { get; set; }
-    }
+}

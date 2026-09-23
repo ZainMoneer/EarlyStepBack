@@ -4,21 +4,17 @@ using EarlyStep.Contracts.DTOS.Responses.ReportResponses;
 namespace EarlyStep.BLL.Interfaces;
 
 public interface IReportRepository
-    {
-    Task<ReportResponse?> CreateReportAsync(
-        CreateReportRequest request,
+{
+    Task<ReportResponse?> GetReportByChildIdAsync(
+     Guid childId,
+     CancellationToken cancellationToken = default);
+
+    Task<List<ReportResponse>> GetMyReportsAsync(
         Guid specialistId,
         CancellationToken cancellationToken = default);
 
-    Task<ReportResponse?> GetReportByIdAsync(
-        Guid reportId,
-        CancellationToken cancellationToken = default);
-
-    Task<ReportResponse?> GetReportByChildIdAsync(
-        Guid childId,
-        CancellationToken cancellationToken = default);
-
-    Task<List<ReportResponse>> GetMyReportsAsync(
+    Task<ReportResponse?> CreateReportAsync(
+        CreateReportRequest request,
         Guid specialistId,
         CancellationToken cancellationToken = default);
 
@@ -36,4 +32,4 @@ public interface IReportRepository
     Task<byte[]?> DownloadReportAsync(
         Guid reportId,
         CancellationToken cancellationToken = default);
-    }
+}

@@ -1,5 +1,7 @@
 ﻿using EarlyStep.Contracts.DTOS.Requests.AdminRequests;
+using EarlyStep.Contracts.DTOS.Requests.CategoryRequests;
 using EarlyStep.Contracts.DTOS.Responses.AdminResponses;
+using EarlyStep.Contracts.DTOS.Responses.CategoryResponses;
 namespace EarlyStep.BLL.Interfaces;
 
 public interface IAdminRepository
@@ -22,6 +24,13 @@ public interface IAdminRepository
         AssignChildrenToSpecialistRequest request,
         CancellationToken cancellationToken = default);
 
+    Task<List<CategoryResponse>> GetAllCategoriesAsync(CancellationToken cancellationToken = default);
 
+    Task<CategoryResponse> CreateCategoryAsync(CreateCategoryRequest request, CancellationToken cancellationToken = default);
+    Task<CategoryResponse?> UpdateCategoryAsync(Guid id, UpdateCategoryRequest request, CancellationToken cancellationToken = default);
 
+    Task<bool> DeleteCategoryAsync(Guid id, CancellationToken cancellationToken = default);
 }
+
+
+

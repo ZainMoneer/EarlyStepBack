@@ -1,7 +1,7 @@
 ﻿namespace EarlyStep.DAL.Model;
 
 public class InitialAssessmentQuestionResult
-    {
+{
     public Guid Id { get; set; }
 
     public Guid InitialAssessmentId { get; set; }
@@ -14,4 +14,4 @@ public class InitialAssessmentQuestionResult
 
     public bool? IsCorrect { get; set; }
 
-    }
+}

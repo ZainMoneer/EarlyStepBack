@@ -3,7 +3,7 @@
 namespace EarlyStep.Contracts.DTOS.Requests.AccountRequests;
 
 public class RegisterRequests
-    {
+{
     public string FullName { get; set; }
 
     public string Email { get; set; }
@@ -13,5 +13,5 @@ public class RegisterRequests
     public string ConfirmPassword { get; set; }
     public string Role { get; set; }
 
-    }
+}
 

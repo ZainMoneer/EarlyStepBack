@@ -11,19 +11,19 @@ using QuestPDF.Infrastructure;
 namespace EarlyStep.BLL.Repository;
 
 public class ReportRepository : IReportRepository
-    {
+{
     private readonly ApplicationDbContext _context;
 
     public ReportRepository(ApplicationDbContext context)
-        {
+    {
         _context = context;
-        }
+    }
 
     public async Task<ReportResponse?> CreateReportAsync(
         CreateReportRequest request,
         Guid specialistId,
         CancellationToken cancellationToken = default)
-        {
+    {
         // التأكد أن الطفل موجود
         var child = await _context.Children
             .FirstOrDefaultAsync(
@@ -47,7 +47,7 @@ public class ReportRepository : IReportRepository
             return null;
 
         var report = new Report
-            {
+        {
             Id = Guid.NewGuid(),
 
             ChildId = request.ChildId,
@@ -61,14 +61,14 @@ public class ReportRepository : IReportRepository
             Recommendations = request.Recommendations,
 
             CreatedAt = DateTime.UtcNow
-            };
+        };
 
         _context.Reports.Add(report);
 
         await _context.SaveChangesAsync(cancellationToken);
 
         return new ReportResponse
-            {
+        {
             Id = report.Id,
 
             ChildId = report.ChildId,
@@ -86,13 +86,13 @@ public class ReportRepository : IReportRepository
             Recommendations = report.Recommendations,
 
             CreatedAt = report.CreatedAt
-            };
-        }
+        };
+    }
 
     public async Task<ReportResponse?> GetReportByChildIdAsync(
         Guid childId,
         CancellationToken cancellationToken = default)
-        {
+    {
         var report = await _context.Reports
             .Include(r => r.Child)
             .Include(r => r.Specialist)
@@ -104,7 +104,7 @@ public class ReportRepository : IReportRepository
             return null;
 
         return new ReportResponse
-            {
+        {
             Id = report.Id,
 
             ChildId = report.ChildId,
@@ -122,20 +122,20 @@ public class ReportRepository : IReportRepository
             Recommendations = report.Recommendations,
 
             CreatedAt = report.CreatedAt
-            };
-        }
+        };
+    }
 
     public async Task<List<ReportResponse>> GetMyReportsAsync(
         Guid specialistId,
         CancellationToken cancellationToken = default)
-        {
+    {
         return await _context.Reports
             .Include(r => r.Child)
             .Include(r => r.Specialist)
             .Where(r => r.SpecialistId == specialistId)
             .OrderByDescending(r => r.CreatedAt)
             .Select(r => new ReportResponse
-                {
+            {
                 Id = r.Id,
 
                 ChildId = r.ChildId,
@@ -153,42 +153,16 @@ public class ReportRepository : IReportRepository
                 Recommendations = r.Recommendations,
 
                 CreatedAt = r.CreatedAt
-                })
+            })
             .ToListAsync(cancellationToken);
-        }
-    public async Task<ReportResponse?> GetReportByIdAsync(
-    Guid reportId,
-    CancellationToken cancellationToken = default)
-        {
-        var report = await _context.Reports
-            .Include(r => r.Child)
-            .Include(r => r.Specialist)
-            .FirstOrDefaultAsync(
-                r => r.Id == reportId,
-                cancellationToken);
+    }
 
-        if (report == null)
-            return null;
-
-        return new ReportResponse
-            {
-            Id = report.Id,
-            ChildId = report.ChildId,
-            ChildName = report.Child.FullName,
-            SpecialistId = report.SpecialistId,
-            SpecialistName = report.Specialist.FullName,
-            Title = report.Title,
-            Weaknesses = report.Weaknesses,
-            Recommendations = report.Recommendations,
-            CreatedAt = report.CreatedAt
-            };
-        }
     public async Task<bool> UpdateReportAsync(
         Guid reportId,
         UpdateReportRequest request,
         Guid specialistId,
         CancellationToken cancellationToken = default)
-        {
+    {
         var report = await _context.Reports
             .FirstOrDefaultAsync(
                 r =>
@@ -211,12 +185,12 @@ public class ReportRepository : IReportRepository
         await _context.SaveChangesAsync(cancellationToken);
 
         return true;
-        }
+    }
     public async Task<bool> DeleteReportAsync(
         Guid reportId,
         Guid specialistId,
         CancellationToken cancellationToken = default)
-        {
+    {
         var report = await _context.Reports
             .FirstOrDefaultAsync(
                 r =>
@@ -232,12 +206,12 @@ public class ReportRepository : IReportRepository
         await _context.SaveChangesAsync(cancellationToken);
 
         return true;
-        }
+    }
 
     public async Task<byte[]?> DownloadReportAsync(
     Guid reportId,
     CancellationToken cancellationToken = default)
-        {
+    {
         var report = await _context.Reports
             .Include(r => r.Child)
             .Include(r => r.Specialist)
@@ -340,5 +314,5 @@ public class ReportRepository : IReportRepository
         .GeneratePdf();
 
         return pdf;
-        }
     }
+}
