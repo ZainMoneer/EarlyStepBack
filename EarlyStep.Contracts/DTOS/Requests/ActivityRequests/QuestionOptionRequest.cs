@@ -19,6 +19,4 @@ public class QuestionOptionRequest
     // يستخدم مع Sequence
     public int? CorrectOrder { get; set; }
 
-    // يستخدم مع Matching
-    public string? PairKey { get; set; }
     }

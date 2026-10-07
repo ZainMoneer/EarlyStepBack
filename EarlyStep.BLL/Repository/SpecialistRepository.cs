@@ -2,7 +2,9 @@
 using EarlyStep.Contracts.DTOS.Requests.SpecialistRequests;
 using EarlyStep.Contracts.DTOS.Responses.SpecialistResponses;
 using EarlyStep.DAL.Data;
+using EarlyStep.DAL.Model;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace EarlyStep.BLL.Repository;
@@ -10,19 +12,22 @@ namespace EarlyStep.BLL.Repository;
 [Authorize(Roles = "أخصائي/ة")]
 
 public class SpecialistRepository : ISpecialistRepository
-{
-    private readonly ApplicationDbContext _context;
-
-    public SpecialistRepository(ApplicationDbContext context)
     {
-        _context = context;
-    }
+    private readonly ApplicationDbContext _context;
+    private readonly UserManager<ApplicationUser> _userManager;
 
+    public SpecialistRepository(
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager)
+        {
+        _context = context;
+        _userManager = userManager;
+        }
     public async Task<SpecialistDashboardResponse>
         GetDashboardAsync(
             Guid specialistId,
             CancellationToken cancellationToken = default)
-    {
+        {
         var totalChildren = await _context.Children
             .CountAsync(
                 c => c.SpecialistId == specialistId,
@@ -35,23 +40,23 @@ public class SpecialistRepository : ISpecialistRepository
                 cancellationToken);
 
         return new SpecialistDashboardResponse
-        {
+            {
             TotalChildren = totalChildren,
 
             TotalReports = totalReports,
 
-        };
-    }
+            };
+        }
     public async Task<List<SpecialistChildResponse>>
         GetChildrenAsync(
             Guid specialistId,
             CancellationToken cancellationToken = default)
-    {
+        {
         return await _context.Children
             .Include(c => c.Parent)
             .Where(c => c.SpecialistId == specialistId)
             .Select(c => new SpecialistChildResponse
-            {
+                {
                 Id = c.Id,
 
                 FullName = c.FullName,
@@ -63,14 +68,31 @@ public class SpecialistRepository : ISpecialistRepository
                 Age = c.Age,
 
                 Gender = c.Gender.ToString()
-            })
+                })
             .ToListAsync(cancellationToken);
-    }
+        }
+    public async Task<List<TeacherResponse>>
+    GetTeachersAsync(
+        CancellationToken cancellationToken = default)
+        {
+        var teachers = await _userManager
+            .GetUsersInRoleAsync("معلم/ة");
+
+        return teachers
+            .Where(t => t.IsActive)
+            .Select(t => new TeacherResponse
+                {
+                Id = t.Id,
+                FullName = t.FullName
+                })
+            .ToList();
+        }
+
     public async Task<bool> AssignTeacherToChildAsync(
         Guid specialistId,
         AssignTeacherRequest request,
         CancellationToken cancellationToken = default)
-    {
+        {
         // التأكد أن المعلم موجود
         var teacher = await _context.Users
             .FirstOrDefaultAsync(
@@ -97,13 +119,13 @@ public class SpecialistRepository : ISpecialistRepository
 
         // تعيين المعلم لجميع الأطفال
         foreach (var child in children)
-        {
+            {
             child.TeacherId = request.TeacherId;
-        }
+            }
 
         await _context.SaveChangesAsync(cancellationToken);
 
         return true;
-    }
+        }
 
-}
+    }

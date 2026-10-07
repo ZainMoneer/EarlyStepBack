@@ -1,10 +1,7 @@
-﻿
-namespace EarlyStep.DAL.Model;
-
-//هذا جدول الربط بين الخطة وبين الألعاب والاختبارات التي اختارها الأخصائي.
-// EX : child :Ahmad , teacher sara , and assign game and test
+﻿using EarlyStep.DAL.Model;
+//هون بنخزن النشاط الذي اختاره الأخصائي ونتيجته.
 public class TrainingPlanActivity
-{
+    {
     public Guid Id { get; set; }
 
     public Guid TrainingPlanId { get; set; }
@@ -15,8 +12,16 @@ public class TrainingPlanActivity
 
     public int Order { get; set; }
 
-
     public DateTime AssignedAt { get; set; } = DateTime.UtcNow;
 
-    public ICollection<ActivityAttempt> Attempts { get; set; } = [];
-}
+    // Result
+    public int? Score { get; set; }
+
+    public int? CorrectAnswers { get; set; }
+    public int? WrongAnswers { get; set; }
+
+    public bool IsCompleted { get; set; } = false;
+    public DateTime? CompletedAt { get; set; }
+
+    public ICollection<TrainingPlanQuestionAnswer> Answers { get; set; } = [];
+    }

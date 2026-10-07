@@ -5,47 +5,45 @@ using Microsoft.EntityFrameworkCore;
 namespace EarlyStep.DAL.Data;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
-{
+    {
     public ApplicationDbContext(
         DbContextOptions<ApplicationDbContext> options)
         : base(options)
-    {
+        {
 
-    }
+        }
 
 
     public DbSet<Child> Children { get; set; }
 
     public DbSet<Activity> Activities { get; set; }
+    public DbSet<ActivityQuestion> ActivityQuestions { get; set; }
 
     public DbSet<Category> Categories { get; set; }
 
     public DbSet<InitialAssessment> InitialAssessments { get; set; }
-    public DbSet<TrainingPlan> TrainingPlans { get; set; }
-
-    public DbSet<TrainingPlanActivity> TrainingPlanActivities
-    { get; set; }
-
-    public DbSet<ActivityAttempt> ActivityAttempts { get; set; }
-
-    public DbSet<Report> Reports { get; set; }
-
-    public DbSet<TeacherNote> TeacherNotes { get; set; }
-
-    public DbSet<Conversation> Conversations { get; set; }
-
-    public DbSet<Message> Messages { get; set; }
-
-    public DbSet<ActivityQuestion> ActivityQuestions { get; set; }
-
-    public DbSet<QuestionOption> QuestionOptions { get; set; }
     public DbSet<InitialAssessmentConfig> InitialAssessmentConfigs { get; set; }
     public DbSet<InitialAssessmentSelectedQuestion> InitialAssessmentSelectedQuestions { get; set; }
     public DbSet<InitialAssessmentQuestionResult> InitialAssessmentQuestionResults { get; set; }
     public DbSet<PasswordResetCode> passwordRestCodes { get; set; }
 
+    public DbSet<QuestionOption> QuestionOptions { get; set; }
+    public DbSet<Report> Reports { get; set; }
+    public DbSet<TrainingPlanFeedback> TrainingPlanFeedback { get; set; }
+
+
+    public DbSet<TrainingPlan> TrainingPlans { get; set; }
+
+    public DbSet<TrainingPlanActivity> TrainingPlanActivities { get; set; }
+
+    public DbSet<Conversation> Conversations { get; set; }
+
+    public DbSet<Message> Messages { get; set; }
+
+    public DbSet<TrainingPlanQuestionAnswer> TrainingPlanQuestionAnswers { get; set; }
+
     protected override void OnModelCreating(ModelBuilder builder)
-    {
+        {
         base.OnModelCreating(builder);
 
         builder.ApplyConfigurationsFromAssembly(
@@ -131,26 +129,21 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .WithMany(u => u.ReportsCreated)
             .HasForeignKey(r => r.SpecialistId)
             .OnDelete(DeleteBehavior.Restrict);
-
-
-        builder.Entity<TeacherNote>()
-            .HasOne(tn => tn.Child)
-            .WithMany(c => c.TeacherNotes)
-            .HasForeignKey(tn => tn.ChildId)
+        builder.Entity<TrainingPlanFeedback>()
+            .HasOne(f => f.Child)
+            .WithMany(c => c.TrainingPlanFeedbacks)
+            .HasForeignKey(f => f.ChildId)
             .OnDelete(DeleteBehavior.Cascade);
-
-        builder.Entity<TeacherNote>()
-            .HasOne(tn => tn.Teacher)
-            .WithMany(u => u.TeacherNotes)
-            .HasForeignKey(tn => tn.TeacherId)
+        builder.Entity<TrainingPlanFeedback>()
+            .HasOne(f => f.Teacher)
+            .WithMany()
+            .HasForeignKey(f => f.TeacherId)
             .OnDelete(DeleteBehavior.Restrict);
-
-
-
-        // =====================================================
-        // Conversations
-        // =====================================================
-
+        builder.Entity<TrainingPlanFeedback>()
+            .HasOne(f => f.TrainingPlan)
+            .WithMany()
+            .HasForeignKey(f => f.TrainingPlanId)
+            .OnDelete(DeleteBehavior.Restrict);
         builder.Entity<Conversation>()
             .HasOne(c => c.UserA)
             .WithMany(u => u.ConversationsAsSender)
@@ -207,5 +200,5 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     .HasConversion<string>();
 
 
+        }
     }
-}

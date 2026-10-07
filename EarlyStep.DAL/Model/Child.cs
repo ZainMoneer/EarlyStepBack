@@ -29,5 +29,5 @@ public class Child
 
     public ICollection<Report> Reports { get; set; } = [];
     public ICollection<TrainingPlan> TrainingPlans { get; set; } = [];
-    public ICollection<TeacherNote> TeacherNotes { get; set; } = [];
+    public ICollection<TrainingPlanFeedback> TrainingPlanFeedbacks { get; set; } = [];
 }

@@ -1,6 +1,6 @@
 ﻿namespace EarlyStep.Contracts.DTOS.Requests.TeacherRequests;
 
-public class UpdateTeacherNoteRequest
+public class UpdateTrainingPlanFeedbackRequest
 {
     public string Content { get; set; }
 }

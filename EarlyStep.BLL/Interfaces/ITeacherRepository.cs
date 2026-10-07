@@ -4,45 +4,45 @@ using EarlyStep.Contracts.DTOS.Responses.TeacherResponses;
 namespace EarlyStep.BLL.Interfaces;
 
 public interface ITeacherRepository
-{
-
+    {
     Task<TeacherDashboardResponse>
         GetDashboardAsync(
             Guid teacherId,
             CancellationToken cancellationToken = default);
-
-
 
     Task<List<TeacherChildResponse>>
         GetChildrenAsync(
             Guid teacherId,
             CancellationToken cancellationToken = default);
 
-
-    Task<TeacherNoteResponse?>
-        GetNoteByIdAsync(
+    Task<List<TrainingPlanFeedbackResponse>>
+        GetFeedbacksAsync(
             Guid teacherId,
-            Guid noteId,
             CancellationToken cancellationToken = default);
 
+    Task<TrainingPlanFeedbackResponse?>
+        GetFeedbackByIdAsync(
+            Guid teacherId,
+            Guid feedbackId,
+            CancellationToken cancellationToken = default);
 
-    Task<TeacherNoteResponse>
-        CreateNoteAsync(
+    Task<TrainingPlanFeedbackResponse>
+        CreateFeedbackAsync(
             Guid teacherId,
             Guid childId,
-            CreateTeacherNoteRequest request,
+            CreateTrainingPlanFeedbackRequest request,
             CancellationToken cancellationToken = default);
 
     Task<bool>
-        UpdateNoteAsync(
+        UpdateFeedbackAsync(
             Guid teacherId,
-            Guid noteId,
-            UpdateTeacherNoteRequest request,
+            Guid feedbackId,
+            UpdateTrainingPlanFeedbackRequest request,
             CancellationToken cancellationToken = default);
 
     Task<bool>
-        DeleteNoteAsync(
+        DeleteFeedbackAsync(
             Guid teacherId,
-            Guid noteId,
+            Guid feedbackId,
             CancellationToken cancellationToken = default);
-}
+    }

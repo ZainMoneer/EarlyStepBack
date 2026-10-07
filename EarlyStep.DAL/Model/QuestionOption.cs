@@ -14,5 +14,4 @@ public class QuestionOption
     public bool IsDeleted { get; set; }
 
     public int? CorrectOrder { get; set; }   // ← جديد: يُستخدم بس لو Type = Sequence
-    public string? PairKey { get; set; }     // ← جديد: يُستخدم بس لو Type = Matching
     }

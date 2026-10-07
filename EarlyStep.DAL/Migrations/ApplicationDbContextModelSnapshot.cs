@@ -73,40 +73,6 @@ namespace EarlyStep.DAL.Migrations
                     b.ToTable("Activities");
                 });
 
-            modelBuilder.Entity("EarlyStep.DAL.Model.ActivityAttempt", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<double>("Accuracy")
-                        .HasColumnType("float");
-
-                    b.Property<int>("CorrectAnswers")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("ResponseTimeSeconds")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Score")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("TrainingPlanActivityId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("WrongAnswers")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TrainingPlanActivityId");
-
-                    b.ToTable("ActivityAttempts");
-                });
-
             modelBuilder.Entity("EarlyStep.DAL.Model.ActivityQuestion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -552,31 +518,37 @@ namespace EarlyStep.DAL.Migrations
                     b.ToTable("TrainingPlans");
                 });
 
-            modelBuilder.Entity("EarlyStep.DAL.Model.TrainingPlanActivity", b =>
+            modelBuilder.Entity("EarlyStep.DAL.Model.TrainingPlanQuestionAnswer", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("ActivityId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("Answer")
+                        .HasColumnType("nvarchar(max)");
 
-                    b.Property<DateTime>("AssignedAt")
+                    b.Property<DateTime>("AnsweredAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("Order")
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("ResponseTimeSeconds")
                         .HasColumnType("int");
 
-                    b.Property<Guid>("TrainingPlanId")
+                    b.Property<Guid>("TrainingPlanActivityId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ActivityId");
+                    b.HasIndex("QuestionId");
 
-                    b.HasIndex("TrainingPlanId");
+                    b.HasIndex("TrainingPlanActivityId");
 
-                    b.ToTable("TrainingPlanActivities");
+                    b.ToTable("TrainingPlanQuestionAnswers");
                 });
 
             modelBuilder.Entity("InitialAssessment", b =>
@@ -721,10 +693,55 @@ namespace EarlyStep.DAL.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("TeacherNote", b =>
+            modelBuilder.Entity("TrainingPlanActivity", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CorrectAnswers")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("Score")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TrainingPlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("WrongAnswers")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
+
+                    b.HasIndex("TrainingPlanId");
+
+                    b.ToTable("TrainingPlanActivities");
+                });
+
+            modelBuilder.Entity("TrainingPlanFeedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ApplicationUserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("ChildId")
@@ -740,13 +757,20 @@ namespace EarlyStep.DAL.Migrations
                     b.Property<Guid>("TeacherId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("TrainingPlanId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ApplicationUserId");
 
                     b.HasIndex("ChildId");
 
                     b.HasIndex("TeacherId");
 
-                    b.ToTable("TeacherNotes");
+                    b.HasIndex("TrainingPlanId");
+
+                    b.ToTable("TrainingPlanFeedback");
                 });
 
             modelBuilder.Entity("EarlyStep.DAL.Model.Activity", b =>
@@ -766,17 +790,6 @@ namespace EarlyStep.DAL.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("CreatedBy");
-                });
-
-            modelBuilder.Entity("EarlyStep.DAL.Model.ActivityAttempt", b =>
-                {
-                    b.HasOne("EarlyStep.DAL.Model.TrainingPlanActivity", "TrainingPlanActivity")
-                        .WithMany("Attempts")
-                        .HasForeignKey("TrainingPlanActivityId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("TrainingPlanActivity");
                 });
 
             modelBuilder.Entity("EarlyStep.DAL.Model.ActivityQuestion", b =>
@@ -967,23 +980,23 @@ namespace EarlyStep.DAL.Migrations
                     b.Navigation("Teacher");
                 });
 
-            modelBuilder.Entity("EarlyStep.DAL.Model.TrainingPlanActivity", b =>
+            modelBuilder.Entity("EarlyStep.DAL.Model.TrainingPlanQuestionAnswer", b =>
                 {
-                    b.HasOne("EarlyStep.DAL.Model.Activity", "Activity")
-                        .WithMany("TrainingPlanActivities")
-                        .HasForeignKey("ActivityId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("EarlyStep.DAL.Model.TrainingPlan", "TrainingPlan")
-                        .WithMany("Activities")
-                        .HasForeignKey("TrainingPlanId")
+                    b.HasOne("EarlyStep.DAL.Model.ActivityQuestion", "Question")
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Activity");
+                    b.HasOne("TrainingPlanActivity", "TrainingPlanActivity")
+                        .WithMany("Answers")
+                        .HasForeignKey("TrainingPlanActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.Navigation("TrainingPlan");
+                    b.Navigation("Question");
+
+                    b.Navigation("TrainingPlanActivity");
                 });
 
             modelBuilder.Entity("InitialAssessment", b =>
@@ -1059,23 +1072,54 @@ namespace EarlyStep.DAL.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("TeacherNote", b =>
+            modelBuilder.Entity("TrainingPlanActivity", b =>
                 {
-                    b.HasOne("EarlyStep.DAL.Model.Child", "Child")
+                    b.HasOne("EarlyStep.DAL.Model.Activity", "Activity")
+                        .WithMany("TrainingPlanActivities")
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EarlyStep.DAL.Model.TrainingPlan", "TrainingPlan")
+                        .WithMany("Activities")
+                        .HasForeignKey("TrainingPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Activity");
+
+                    b.Navigation("TrainingPlan");
+                });
+
+            modelBuilder.Entity("TrainingPlanFeedback", b =>
+                {
+                    b.HasOne("EarlyStep.DAL.Model.ApplicationUser", null)
                         .WithMany("TeacherNotes")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("EarlyStep.DAL.Model.Child", "Child")
+                        .WithMany("TrainingPlanFeedbacks")
                         .HasForeignKey("ChildId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("EarlyStep.DAL.Model.ApplicationUser", "Teacher")
-                        .WithMany("TeacherNotes")
+                        .WithMany()
                         .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EarlyStep.DAL.Model.TrainingPlan", "TrainingPlan")
+                        .WithMany()
+                        .HasForeignKey("TrainingPlanId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Child");
 
                     b.Navigation("Teacher");
+
+                    b.Navigation("TrainingPlan");
                 });
 
             modelBuilder.Entity("EarlyStep.DAL.Model.Activity", b =>
@@ -1124,7 +1168,7 @@ namespace EarlyStep.DAL.Migrations
 
                     b.Navigation("Reports");
 
-                    b.Navigation("TeacherNotes");
+                    b.Navigation("TrainingPlanFeedbacks");
 
                     b.Navigation("TrainingPlans");
                 });
@@ -1139,11 +1183,6 @@ namespace EarlyStep.DAL.Migrations
                     b.Navigation("Activities");
                 });
 
-            modelBuilder.Entity("EarlyStep.DAL.Model.TrainingPlanActivity", b =>
-                {
-                    b.Navigation("Attempts");
-                });
-
             modelBuilder.Entity("InitialAssessment", b =>
                 {
                     b.Navigation("QuestionResults");
@@ -1152,6 +1191,11 @@ namespace EarlyStep.DAL.Migrations
             modelBuilder.Entity("InitialAssessmentConfig", b =>
                 {
                     b.Navigation("SelectedQuestions");
+                });
+
+            modelBuilder.Entity("TrainingPlanActivity", b =>
+                {
+                    b.Navigation("Answers");
                 });
 #pragma warning restore 612, 618
         }

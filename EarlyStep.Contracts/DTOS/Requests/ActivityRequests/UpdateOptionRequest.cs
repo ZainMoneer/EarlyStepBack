@@ -15,5 +15,4 @@ public class UpdateOptionRequest
 
     public int? CorrectOrder { get; set; }
 
-    public string? PairKey { get; set; }
     }

@@ -4,7 +4,7 @@ using EarlyStep.Contracts.DTOS.Responses.SpecialistResponses;
 namespace EarlyStep.BLL.Interfaces;
 
 public interface ISpecialistRepository
-{
+    {
     Task<SpecialistDashboardResponse>
         GetDashboardAsync(
             Guid specialistId,
@@ -16,8 +16,11 @@ public interface ISpecialistRepository
             CancellationToken cancellationToken = default);
 
     Task<bool> AssignTeacherToChildAsync(
-          Guid specialistId,
-          AssignTeacherRequest request,
-          CancellationToken cancellationToken = default);
+        Guid specialistId,
+        AssignTeacherRequest request,
+        CancellationToken cancellationToken = default);
 
-}
+    Task<List<TeacherResponse>>
+        GetTeachersAsync(
+            CancellationToken cancellationToken = default);
+    }

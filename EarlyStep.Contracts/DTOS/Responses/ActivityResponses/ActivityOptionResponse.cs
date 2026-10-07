@@ -13,6 +13,4 @@ public class ActivityOptionResponse
     public bool IsCorrect { get; set; }
 
     public int? CorrectOrder { get; set; }
-
-    public string? PairKey { get; set; }
     }

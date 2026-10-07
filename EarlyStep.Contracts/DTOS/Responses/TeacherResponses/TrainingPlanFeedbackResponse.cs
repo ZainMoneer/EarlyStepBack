@@ -1,6 +1,6 @@
 ﻿namespace EarlyStep.Contracts.DTOS.Responses.TeacherResponses;
 
-public class TeacherNoteResponse
+public class TrainingPlanFeedbackResponse
 {
     public Guid Id { get; set; }
 

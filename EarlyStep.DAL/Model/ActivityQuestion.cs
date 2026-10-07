@@ -6,7 +6,6 @@ public enum QuestionType
     SingleChoice,
     MultiSelect,
     Sequence,
-    Matching
     }
 public class ActivityQuestion
     {

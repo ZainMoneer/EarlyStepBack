@@ -11,7 +11,7 @@ namespace EarlySteap.PL.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-//[Authorize(Roles = "Admin")]
+[Authorize(Roles = "Admin")]
 public class AdminController : ControllerBase
     {
     private readonly IAdminRepository _adminRepository;
@@ -112,7 +112,6 @@ public class AdminController : ControllerBase
         return Ok(categories);
         }
     [HttpGet("categoriesActivity")]
-    [AllowAnonymous]
     public async Task<IActionResult> GetCategories(
       string type,
       CancellationToken cancellationToken)

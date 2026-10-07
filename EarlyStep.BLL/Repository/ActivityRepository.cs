@@ -304,8 +304,7 @@ public class ActivityRepository : IActivityRepository
                     OptionImageUrl = o.OptionImageUrl,
                     IsCorrect = o.IsCorrect,
                     CorrectOrder = o.CorrectOrder,
-                    Order= o.Order,
-                    PairKey = o.PairKey
+                    Order= o.Order
                     })
                 .ToList()
             };
@@ -365,8 +364,7 @@ public class ActivityRepository : IActivityRepository
         Order = o.Order, // أضف هذا
 
         IsCorrect = o.IsCorrect,
-        CorrectOrder = o.CorrectOrder,
-        PairKey = o.PairKey
+        CorrectOrder = o.CorrectOrder
         })
     .ToList()
             };
@@ -445,26 +443,6 @@ public class ActivityRepository : IActivityRepository
                         }
 
                     break;
-
-                case QuestionType.Matching:
-
-                    if (options.Any(x =>
-                        string.IsNullOrWhiteSpace(x.PairKey)))
-                        {
-                        throw new ArgumentException(
-                            "لا يمكن تغيير النوع إلى Matching. عدّل الخيارات أولاً وحدد PairKey لكل خيار.");
-                        }
-
-                    var groups = options
-                        .GroupBy(x => x.PairKey);
-
-                    if (groups.Any(g => g.Count() != 2))
-                        {
-                        throw new ArgumentException(
-                            "لا يمكن تغيير النوع إلى Matching. كل PairKey يجب أن يكون مرتبطاً بخيارين بالضبط.");
-                        }
-
-                    break;
                 }
             question.Type = request.Type.Value;
             }
@@ -507,8 +485,7 @@ public class ActivityRepository : IActivityRepository
                     OptionText = o.OptionText,
                     OptionImageUrl = o.OptionImageUrl,
                     IsCorrect = o.IsCorrect,
-                    CorrectOrder = o.CorrectOrder,
-                    PairKey = o.PairKey
+                    CorrectOrder = o.CorrectOrder
                     })
                 .ToList()
             };
@@ -565,11 +542,7 @@ public class ActivityRepository : IActivityRepository
             {
             option.CorrectOrder = request.CorrectOrder.Value;
             }
-
-        if (request.PairKey != null)
-            {
-            option.PairKey = request.PairKey;
-            }
+    
 
         if (request.OptionImage != null &&
             request.OptionImage.Length > 0)
@@ -607,32 +580,28 @@ public class ActivityRepository : IActivityRepository
             OptionImageUrl = option.OptionImageUrl,
             Order = option.Order,
             IsCorrect = option.IsCorrect,
-            CorrectOrder = option.CorrectOrder,
-            PairKey = option.PairKey
+            CorrectOrder = option.CorrectOrder
             };
         }
-    public async Task<bool> DeleteAllQuestionOptionsAsync(
+public async Task<bool> DeleteAllQuestionOptionsAsync(
     Guid questionId,
     CancellationToken cancellationToken = default)
         {
         var options = await _context.QuestionOptions
-            .Where(o =>
-                o.QuestionId == questionId &&
-                !o.IsDeleted)
+            .Where(o => o.QuestionId == questionId)
             .ToListAsync(cancellationToken);
 
         if (!options.Any())
             return false;
 
-        foreach (var option in options)
-            {
-            option.IsDeleted = true;
-            }
+        _context.QuestionOptions.RemoveRange(options);
 
         await _context.SaveChangesAsync(cancellationToken);
 
         return true;
         }
+
+
     public async Task<bool> DeleteQuestionOptionAsync(
     Guid optionId,
     CancellationToken cancellationToken = default)
@@ -693,8 +662,7 @@ public class ActivityRepository : IActivityRepository
             OptionText = o.OptionText,
             OptionImageUrl = o.OptionImageUrl,
             IsCorrect = o.IsCorrect,
-            CorrectOrder = o.CorrectOrder,
-            PairKey = o.PairKey
+            CorrectOrder = o.CorrectOrder
             }).ToList()
         }).ToList()
             };
@@ -782,8 +750,6 @@ public class ActivityRepository : IActivityRepository
                 IsCorrect = optionRequest.IsCorrect,
 
                 CorrectOrder = optionRequest.CorrectOrder,
-
-                PairKey = optionRequest.PairKey,
 
                 Order = optionRequest.Order
                 });
@@ -907,32 +873,6 @@ public class ActivityRepository : IActivityRepository
 
                     break;
                     }
-
-            case QuestionType.Matching:
-                    {
-                    if (options.Count < 2)
-                        {
-                        throw new ArgumentException(
-                            "سؤال Matching يجب أن يحتوي على خيارين على الأقل.");
-                        }
-                    if (options.Any(x =>
-                        string.IsNullOrWhiteSpace(x.PairKey)))
-                        {
-                        throw new ArgumentException(
-                            "سؤال Matching يجب أن يحتوي كل خيار فيه على PairKey.");
-                        }
-                    var groups = options
-                        .GroupBy(x => x.PairKey!.Trim());
-
-                    if (groups.Any(g => g.Count() != 2))
-                        {
-                        throw new ArgumentException(
-                            "كل PairKey في سؤال Matching يجب أن يكون مرتبطاً بخيارين بالضبط.");
-                        }
-
-                    break;
-                    }
-
             default:
                 throw new ArgumentException(
                     "نوع السؤال غير صحيح.");

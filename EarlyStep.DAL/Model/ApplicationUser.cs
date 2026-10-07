@@ -3,7 +3,7 @@
 namespace EarlyStep.DAL.Model;
 
 public class ApplicationUser : IdentityUser<Guid>
-{
+    {
     public string FullName { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -15,7 +15,7 @@ public class ApplicationUser : IdentityUser<Guid>
 
     public ICollection<Report> ReportsCreated { get; set; } = [];
 
-    public ICollection<TeacherNote> TeacherNotes { get; set; } = [];
+    public ICollection<TrainingPlanFeedback> TeacherNotes { get; set; } = [];
 
     public ICollection<Conversation> ConversationsAsSender { get; set; } = [];
 
@@ -27,4 +27,4 @@ public class ApplicationUser : IdentityUser<Guid>
     public ICollection<TrainingPlan> TrainingPlansAsSpecialist { get; set; } = [];
 
     public ICollection<TrainingPlan> TrainingPlansAsTeacher { get; set; } = [];
-}
+    }
