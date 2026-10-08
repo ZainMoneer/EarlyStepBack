@@ -33,11 +33,11 @@ public class AuthRepository : IAuthRepository
         _roleManager = roleManager;
         _dbContext = dbContext;
 
-    }
-    public async Task<RegisterResponse?> RegisterAsync(
-     RegisterRequests register,
-     CancellationToken cancellationToken = default)
-    {
+        }
+public async Task<RegisterResponse?> RegisterAsync(
+    RegisterRequests register,
+    CancellationToken cancellationToken = default)
+        {
         if (register.Password != register.ConfirmPassword)
             return null;
 
@@ -46,74 +46,66 @@ public class AuthRepository : IAuthRepository
         if (exists != null)
             return null;
 
-        var allowedRoles = new[]
-        {
-        "ولي أمر",
-        "معلم/ة",
-        "أخصائي/ة"
-    };
-
-        if (!allowedRoles.Contains(register.Role))
-            return null;
+        const string defaultRole = "ولي أمر";
 
         var user = new ApplicationUser
-        {
+            {
             FullName = register.FullName,
             Email = register.Email,
             UserName = register.Email
-        };
+            };
 
         var result = await _userManager.CreateAsync(
             user,
             register.Password);
 
         if (!result.Succeeded)
-        {
+            {
             var errors = result.Errors
                 .Select(e => e.Description);
 
-            throw new Exception(
-                string.Join(", ", errors));
-        }
+            throw new Exception(string.Join(", ", errors));
+            }
 
-        if (!await _roleManager.RoleExistsAsync(register.Role))
-        {
+        // التأكد من وجود دور ولي أمر
+        if (!await _roleManager.RoleExistsAsync(defaultRole))
+            {
             var roleResult = await _roleManager.CreateAsync(
                 new ApplicationRole
-                {
-                    Name = register.Role
-                });
+                    {
+                    Name = defaultRole,
+                    NormalizedName = defaultRole.ToUpperInvariant()
+                    });
 
             if (!roleResult.Succeeded)
-            {
+                {
                 var errors = roleResult.Errors
                     .Select(e => e.Description);
 
-                throw new Exception(
-                    string.Join(", ", errors));
+                throw new Exception(string.Join(", ", errors));
+                }
             }
-        }
 
-        var addToRoleResult =
-            await _userManager.AddToRoleAsync(
-                user,
-                register.Role);
+        // إضافة المستخدم تلقائيًا إلى دور ولي أمر
+        var addToRoleResult = await _userManager.AddToRoleAsync(
+            user,
+            defaultRole);
 
         if (!addToRoleResult.Succeeded)
-        {
+            {
             var errors = addToRoleResult.Errors
                 .Select(e => e.Description);
 
-            throw new Exception(
-                string.Join(", ", errors));
-        }
+            throw new Exception(string.Join(", ", errors));
+            }
 
         return new RegisterResponse
-        {
+            {
             Message = "تم إنشاء الحساب بنجاح.",
-            Role = register.Role
-        };
-    }
+            Role = defaultRole
+            };
+        }
+
     public async Task<AuthResponse?> LoginAsync(
         LoginRequests login,
         CancellationToken cancellationToken = default)
