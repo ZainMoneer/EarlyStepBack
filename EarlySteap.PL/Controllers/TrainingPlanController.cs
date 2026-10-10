@@ -1,5 +1,6 @@
 ﻿using EarlyStep.BLL.Interfaces;
 using EarlyStep.Contracts.DTOS.Requests.TrainingPlanRequests;
+using EarlyStep.Contracts.DTOS.Responses.TrainingPlanResponses;
 using EarlyStep.DAL.Model;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -250,5 +251,53 @@ public class TrainingPlanController : ControllerBase
                 _ => throw new ArgumentException(
                     "نوع النشاط غير صحيح. استخدم test أو game.")
                 };
+        }
+    [HttpPost("children/{childId:guid}/activities/{planActivityId:guid}/submit")]
+    [Authorize (Roles ="ولي أمر")]
+
+    public async Task<IActionResult> SubmitActivityAnswers(
+        Guid childId,
+        Guid planActivityId,
+        [FromBody] SubmitActivityAnswersRequest request,
+        CancellationToken cancellationToken)
+        {
+        var success = await _trainingPlanRepository
+            .SubmitActivityAnswersAsync(
+                childId,
+                planActivityId,
+                request,
+                cancellationToken);
+
+        if (!success)
+            return NotFound(new
+                {
+                message = "Activity not found."
+                });
+
+        return Ok(new
+            {
+            message = "Activity submitted successfully."
+            });
+        }
+    [HttpGet("children/{childId:guid}/activities/{planActivityId:guid}/result")]
+    [Authorize(Roles = "=أخصائي/ة,معلم/ة")]
+
+
+    public async Task<ActionResult<TrainingActivityResultResponse>>
+        GetActivityResult(
+            Guid childId,
+            Guid planActivityId,
+            CancellationToken cancellationToken)
+        {
+        var result = await _trainingPlanRepository
+            .GetTrainingActivityResultAsync(
+                childId,
+                planActivityId,
+                cancellationToken);
+
+        if (result is null)
+            return NotFound("Activity result not found.");
+
+        return Ok(result);
         }
     }

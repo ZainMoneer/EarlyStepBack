@@ -440,9 +440,6 @@ namespace EarlyStep.DAL.Migrations
                     b.Property<int>("Order")
                         .HasColumnType("int");
 
-                    b.Property<string>("PairKey")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<Guid>("QuestionId")
                         .HasColumnType("uniqueidentifier");
 
@@ -524,9 +521,6 @@ namespace EarlyStep.DAL.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("Answer")
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<DateTime>("AnsweredAt")
                         .HasColumnType("datetime2");
 
@@ -536,17 +530,22 @@ namespace EarlyStep.DAL.Migrations
                     b.Property<Guid>("QuestionId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<int?>("ResponseTimeSeconds")
-                        .HasColumnType("int");
+                    b.Property<string>("SelectedOptionIdsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<Guid>("TrainingPlanActivityId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("TrainingPlanActivityId1")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("QuestionId");
+                    b.HasIndex("TrainingPlanActivityId1");
 
-                    b.HasIndex("TrainingPlanActivityId");
+                    b.HasIndex("TrainingPlanActivityId", "QuestionId")
+                        .IsUnique();
 
                     b.ToTable("TrainingPlanQuestionAnswers");
                 });
@@ -982,19 +981,15 @@ namespace EarlyStep.DAL.Migrations
 
             modelBuilder.Entity("EarlyStep.DAL.Model.TrainingPlanQuestionAnswer", b =>
                 {
-                    b.HasOne("EarlyStep.DAL.Model.ActivityQuestion", "Question")
-                        .WithMany()
-                        .HasForeignKey("QuestionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("TrainingPlanActivity", "TrainingPlanActivity")
-                        .WithMany("Answers")
+                        .WithMany()
                         .HasForeignKey("TrainingPlanActivityId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Question");
+                    b.HasOne("TrainingPlanActivity", null)
+                        .WithMany("Answers")
+                        .HasForeignKey("TrainingPlanActivityId1");
 
                     b.Navigation("TrainingPlanActivity");
                 });

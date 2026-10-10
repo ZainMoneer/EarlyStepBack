@@ -49,16 +49,15 @@ public interface ITrainingPlanRepository
         Guid childId,
         Guid activityId,
         CancellationToken cancellationToken = default);
+    Task<bool> SubmitActivityAnswersAsync(
+        Guid childId,
+        Guid planActivityId,
+        SubmitActivityAnswersRequest request,
+        CancellationToken cancellationToken = default);
 
-    //Task<bool> SubmitAnswerAsync(
-    //    Guid childId,
-    //    Guid planActivityId,
-    //    Guid planQuestionId,
-    //    SubmitTrainingPlanAnswerRequest request,
-    //    CancellationToken cancellationToken = default);
-
-    //Task<bool> CompleteActivityAsync(
-    //    Guid childId,
-    //    Guid planActivityId,
-    //    CancellationToken cancellationToken = default);
+    Task<TrainingActivityResultResponse?>
+        GetTrainingActivityResultAsync(
+            Guid childId,
+            Guid planActivityId,
+            CancellationToken cancellationToken = default);
     }

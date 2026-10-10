@@ -4,6 +4,7 @@ using EarlyStep.Contracts.DTOS.Responses.InitialAssessmentResponses;
 using EarlyStep.DAL.Data;
 using EarlyStep.DAL.Model;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace EarlyStep.BLL.Repository;
 
@@ -443,7 +444,7 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
                         QuestionId =
                             selectedQuestion.QuestionId,
 
-                        SelectedOptionId = null,
+                        SelectedOptionIdsJson = null,
 
                         IsCorrect = null,
 
@@ -469,113 +470,280 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
             Categories = categories
         };
     }
-    public async Task<SubmitAnswerResponse?>
-        SubmitInitialAssessmentAnswerAsync(
-            Guid assessmentId,
-            SubmitInitialAssessmentAnswerRequest request,
-            CancellationToken cancellationToken = default)
-    {
-        // 1. التأكد أن التقييم موجود
+public async Task<SubmitAnswerResponse?>
+    SubmitInitialAssessmentAnswerAsync(
+        Guid assessmentId,
+        SubmitInitialAssessmentAnswerRequest request,
+        CancellationToken cancellationToken = default)
+        {
+        // ==========================================
+        // 1. Validate assessment
+        // ==========================================
+
         var assessment = await _context.InitialAssessments
             .FirstOrDefaultAsync(
                 a => a.Id == assessmentId,
                 cancellationToken);
 
-        if (assessment == null)
-        {
+        if (assessment is null)
+            {
             throw new KeyNotFoundException(
-                $"التقييم غير موجود. AssessmentId: {assessmentId}");
-        }
+                $"Assessment not found: {assessmentId}");
+            }
 
+        if (request is null || request.QuestionId == Guid.Empty)
+            {
+            throw new ArgumentException(
+                "Valid QuestionId is required.");
+            }
 
-        // 2. التأكد أن السؤال موجود في قاعدة البيانات
+        // ==========================================
+        // 2. Get question with options
+        // ==========================================
+
         var question = await _context.ActivityQuestions
+            .AsNoTracking()
             .Include(q => q.Options)
             .FirstOrDefaultAsync(
-                q => q.Id == request.QuestionId,
+                q => q.Id == request.QuestionId &&
+                     !q.IsDeleted,
                 cancellationToken);
 
-        if (question == null)
-        {
+        if (question is null)
+            {
             throw new KeyNotFoundException(
-                $"السؤال غير موجود. QuestionId: {request.QuestionId}");
-        }
+                $"Question not found: {request.QuestionId}");
+            }
 
+        // ==========================================
+        // 3. Check question belongs to assessment
+        // ==========================================
 
-        // 3. التأكد أن السؤال موجود ضمن هذا التقييم
-        var questionResult =
-            await _context.InitialAssessmentQuestionResults
-                .FirstOrDefaultAsync(
-                    r =>
-                        r.InitialAssessmentId == assessmentId &&
-                        r.QuestionId == request.QuestionId,
-                    cancellationToken);
+        var questionResult = await _context
+            .InitialAssessmentQuestionResults
+            .FirstOrDefaultAsync(
+                r =>
+                    r.InitialAssessmentId == assessmentId &&
+                    r.QuestionId == request.QuestionId,
+                cancellationToken);
 
-        if (questionResult == null)
-        {
+        if (questionResult is null)
+            {
+            throw new ArgumentException(
+                "Question does not belong to this assessment.");
+            }
+
+        // ==========================================
+        // 4. Prevent answering twice
+        // ==========================================
+
+        if (questionResult.IsCorrect.HasValue)
+            {
             throw new InvalidOperationException(
-                $"السؤال غير موجود ضمن هذا التقييم. " +
-                $"AssessmentId: {assessmentId}, " +
-                $"QuestionId: {request.QuestionId}");
-        }
+                "This question has already been answered.");
+            }
 
+        // ==========================================
+        // 5. Get active options
+        // ==========================================
 
-        // 4. التأكد أن الخيار موجود
-        var selectedOption = question.Options
-            .FirstOrDefault(
-                o => o.Id == request.SelectedOptionId);
+        var options = question.Options
+            .Where(o => !o.IsDeleted)
+            .ToList();
 
-        if (selectedOption == null)
-        {
-            throw new KeyNotFoundException(
-                $"الخيار المحدد غير موجود أو لا يتبع هذا السؤال. " +
-                $"QuestionId: {request.QuestionId}, " +
-                $"SelectedOptionId: {request.SelectedOptionId}");
-        }
-
-
-        // 5. التأكد أن الخيار تابع للسؤال
-        if (selectedOption.QuestionId != request.QuestionId)
-        {
+        if (options.Count == 0)
+            {
             throw new InvalidOperationException(
-                $"الخيار المحدد لا ينتمي إلى السؤال. " +
-                $"QuestionId: {request.QuestionId}, " +
-                $"SelectedOptionId: {request.SelectedOptionId}");
-        }
+                "Question has no available options.");
+            }
 
+        bool isCorrect;
+        List<Guid> selectedOptionIds;
 
-        // 6. التأكد أن السؤال لم تتم الإجابة عليه مسبقًا
-        if (questionResult.IsCorrect != null)
-        {
-            throw new InvalidOperationException(
-                $"تمت الإجابة على هذا السؤال مسبقًا. " +
-                $"QuestionId: {request.QuestionId}");
-        }
+        // ==========================================
+        // 6. Grade based on QuestionType
+        // ==========================================
 
+        switch (question.Type)
+            {
+            // ======================================
+            // SingleChoice
+            // ======================================
 
-        // 7. تحديد صحة الإجابة
-        var isCorrect = selectedOption.IsCorrect;
+            case QuestionType.SingleChoice:
+                    {
+                    if (!request.SelectedOptionId.HasValue ||
+                        request.SelectedOptionIds is not null ||
+                        request.OrderedOptionIds is not null)
+                        {
+                        throw new ArgumentException(
+                            "Invalid SingleChoice answer format.");
+                        }
 
+                    var selectedOption = options.FirstOrDefault(
+                        o => o.Id == request.SelectedOptionId.Value);
 
-        // 8. حفظ الإجابة
-        questionResult.SelectedOptionId =
-            request.SelectedOptionId;
+                    if (selectedOption is null)
+                        {
+                        throw new ArgumentException(
+                            "Selected option does not belong to this question.");
+                        }
 
-        questionResult.IsCorrect =
-            isCorrect;
+                    isCorrect = selectedOption.IsCorrect;
 
+                    selectedOptionIds =
+                    [
+                        selectedOption.Id
+                    ];
+
+                    break;
+                    }
+
+            // ======================================
+            // MultiSelect
+            // ======================================
+
+            case QuestionType.MultiSelect:
+                    {
+                    if (request.SelectedOptionId.HasValue ||
+                        request.OrderedOptionIds is not null ||
+                        request.SelectedOptionIds is null ||
+                        request.SelectedOptionIds.Count == 0)
+                        {
+                        throw new ArgumentException(
+                            "Invalid MultiSelect answer format.");
+                        }
+
+                    selectedOptionIds = request.SelectedOptionIds;
+
+                    // Prevent duplicate selections
+                    if (selectedOptionIds.Distinct().Count()
+                        != selectedOptionIds.Count)
+                        {
+                        throw new ArgumentException(
+                            "Duplicate selected options.");
+                        }
+
+                    var validIds = options
+                        .Select(o => o.Id)
+                        .ToHashSet();
+
+                    if (selectedOptionIds.Any(id =>
+                        !validIds.Contains(id)))
+                        {
+                        throw new ArgumentException(
+                            "One or more selected options are invalid.");
+                        }
+
+                    var correctIds = options
+                        .Where(o => o.IsCorrect)
+                        .Select(o => o.Id)
+                        .ToHashSet();
+
+                    if (correctIds.Count == 0)
+                        {
+                        throw new InvalidOperationException(
+                            "MultiSelect question has no correct options.");
+                        }
+
+                    // ALL-OR-NOTHING grading
+                    // All correct options must be selected,
+                    // without missing or extra options.
+                    isCorrect = selectedOptionIds
+                        .ToHashSet()
+                        .SetEquals(correctIds);
+
+                    break;
+                    }
+
+            // ======================================
+            // Sequence
+            // ======================================
+
+            case QuestionType.Sequence:
+                    {
+                    if (request.SelectedOptionId.HasValue ||
+                        request.SelectedOptionIds is not null ||
+                        request.OrderedOptionIds is null)
+                        {
+                        throw new ArgumentException(
+                            "Invalid Sequence answer format.");
+                        }
+
+                    selectedOptionIds = request.OrderedOptionIds;
+
+                    // Each option must be submitted exactly once
+                    if (selectedOptionIds.Count != options.Count ||
+                        selectedOptionIds.Distinct().Count()
+                            != options.Count)
+                        {
+                        throw new ArgumentException(
+                            "All sequence options must be submitted exactly once.");
+                        }
+
+                    var validIds = options
+                        .Select(o => o.Id)
+                        .ToHashSet();
+
+                    if (selectedOptionIds.Any(id =>
+                        !validIds.Contains(id)))
+                        {
+                        throw new ArgumentException(
+                            "Invalid option in sequence.");
+                        }
+
+                    // Validate saved CorrectOrder
+                    if (options.Any(o => !o.CorrectOrder.HasValue) ||
+                        options.Select(o => o.CorrectOrder)
+                            .Distinct().Count() != options.Count)
+                        {
+                        throw new InvalidOperationException(
+                            "Invalid CorrectOrder configuration.");
+                        }
+
+                    var correctOrder = options
+                        .OrderBy(o => o.CorrectOrder)
+                        .Select(o => o.Id)
+                        .ToList();
+
+                    // Exact order required
+                    isCorrect = selectedOptionIds
+                        .SequenceEqual(correctOrder);
+
+                    break;
+                    }
+
+            // ======================================
+            // Unsupported question type
+            // ======================================
+
+            default:
+                throw new NotSupportedException(
+                    $"Unsupported question type: {question.Type}");
+            }
+
+        // ==========================================
+        // 7. Save child's answer
+        // ==========================================
+
+        questionResult.SelectedOptionIdsJson =
+            JsonSerializer.Serialize(selectedOptionIds);
+
+        questionResult.IsCorrect = isCorrect;
 
         await _context.SaveChangesAsync(
             cancellationToken);
 
+        // ==========================================
+        // 8. Return answer result
+        // ==========================================
 
-        // 9. إرجاع النتيجة
         return new SubmitAnswerResponse
-        {
+            {
             QuestionId = request.QuestionId,
             IsCorrect = isCorrect
-        };
-    }
+            };
+        }
 
 
     public async Task<InitialAssessmentResultResponse?>
@@ -683,5 +851,75 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
             Categories = categories
         };
     }
+    public async Task<InitialAssessmentResultResponse?>
+    GetInitialAssessmentResultAsync(
+        Guid childId,
+        CancellationToken cancellationToken = default)
+        {
+        // 1. Get the child's assessment
+        var assessment = await _context.InitialAssessments
+            .AsNoTracking()
+            .Include(a => a.Child)
+                .ThenInclude(c => c.Parent)
+            .FirstOrDefaultAsync(
+                a => a.ChildId == childId,
+                cancellationToken);
 
-}
+        if (assessment == null)
+            return null;
+
+        // 2. Get assessment question results
+        var results = await _context.InitialAssessmentQuestionResults
+            .AsNoTracking()
+            .Include(r => r.Question)
+                .ThenInclude(q => q.Activity)
+                    .ThenInclude(a => a.Category)
+            .Where(r =>
+                r.InitialAssessmentId == assessment.Id)
+            .ToListAsync(cancellationToken);
+
+        // 3. Don't return incomplete assessments
+        if (results.Count == 0 ||
+            results.Any(r => r.IsCorrect == null))
+            {
+            return null;
+            }
+
+        // 4. Calculate categories results
+        var categories = results
+            .GroupBy(r => new
+                {
+                r.Question.Activity.CategoryId,
+                CategoryName =
+                    r.Question.Activity.Category.Name
+                })
+            .Select(group =>
+            {
+                var total = group.Count();
+
+                var correct = group.Count(r =>
+                    r.IsCorrect == true);
+
+                var percentage =
+                    (double)correct / total * 100;
+
+                return new CategoryResultDto
+                    {
+                    CategoryName = group.Key.CategoryName,
+                    Percentage = (int)Math.Round(percentage)
+                    };
+            })
+            .ToList();
+
+        // 5. Return stored result
+        return new InitialAssessmentResultResponse
+            {
+            ChildId = assessment.ChildId,
+            ChildName = assessment.Child.FullName,
+            ParentId = assessment.Child.ParentId,
+            ParentName = assessment.Child.Parent.FullName,
+            OverallScore = assessment.OverallScore,
+            Categories = categories
+            };
+        }
+    }

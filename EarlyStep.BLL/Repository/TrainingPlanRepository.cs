@@ -4,6 +4,7 @@ using EarlyStep.Contracts.DTOS.Responses.TrainingPlanResponses;
 using EarlyStep.DAL.Data;
 using EarlyStep.DAL.Model;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace EarlyStep.BLL.Repository;
 
@@ -425,110 +426,467 @@ public class TrainingPlanRepository : ITrainingPlanRepository
             };
         }
 
+    public async Task<bool> SubmitActivityAnswersAsync(
+        Guid childId,
+        Guid planActivityId,
+        SubmitActivityAnswersRequest request,
+        CancellationToken cancellationToken = default)
+        {
+        // ==========================================
+        // 1. Get assigned activity with questions
+        // ==========================================
+
+        var planActivity = await _context.TrainingPlanActivities
+            .Include(x => x.TrainingPlan)
+            .Include(x => x.Activity)
+                .ThenInclude(a => a.Questions)
+                    .ThenInclude(q => q.Options)
+            .FirstOrDefaultAsync(
+                x =>
+                    x.Id == planActivityId &&
+                    x.TrainingPlan.ChildId == childId &&
+                    !x.Activity.IsDeleted,
+                cancellationToken);
+
+        if (planActivity is null)
+            return false;
+
+        if (planActivity.IsCompleted)
+            throw new InvalidOperationException(
+                "Activity already completed.");
 
 
-    //public async Task<bool> SubmitAnswerAsync(
-    //    Guid childId,
-    //    Guid planActivityId,
-    //    Guid planQuestionId,
-    //    SubmitTrainingPlanAnswerRequest request,
-    //    CancellationToken cancellationToken = default)
-    //    {
-    //    var planQuestion = await _context.TrainingPlanQuestions
-    //        .Include(x => x.TrainingPlanActivity)
-    //            .ThenInclude(x => x.TrainingPlan)
-    //        .FirstOrDefaultAsync(
-    //            x =>
-    //                x.Id == planQuestionId &&
-    //                x.TrainingPlanActivityId == planActivityId &&
-    //                x.TrainingPlanActivity.TrainingPlan.ChildId == childId,
-    //            cancellationToken);
+        // ==========================================
+        // 2. Get active questions
+        // ==========================================
 
-    //    if (planQuestion is null)
-    //        return false;
+        var questions = planActivity.Activity.Questions
+            .Where(q => !q.IsDeleted)
+            .OrderBy(q => q.Order)
+            .ToList();
 
-    //    if (planQuestion.TrainingPlanActivity.IsCompleted)
-    //        return false;
+        if (questions.Count == 0)
+            throw new InvalidOperationException(
+                "Activity has no questions.");
 
-    //    planQuestion.Answer = request.Answer;
 
-    //    planQuestion.AnsweredAt = DateTime.UtcNow;
+        // ==========================================
+        // 3. Validate request
+        // ==========================================
 
-    //    await _context.SaveChangesAsync(cancellationToken);
+        if (request is null ||
+            request.Answers is null ||
+            request.Answers.Count != questions.Count)
+            {
+            throw new ArgumentException(
+                "All activity questions must be answered.");
+            }
 
-    //    return true;
-    //    }
+ 
 
-    // =========================================================
-    // Complete Activity
-    // =========================================================
+        var questionIds = questions
+            .Select(q => q.Id)
+            .ToHashSet();
 
-    //public async Task<bool> CompleteActivityAsync(
-    //    Guid childId,
-    //    Guid planActivityId,
-    //    CancellationToken cancellationToken = default)
-    //    {
-    //    var planActivity = await _context.TrainingPlanActivities
-    //        .Include(x => x.TrainingPlan)
-    //        .Include(x => x.Questions)
-    //        .FirstOrDefaultAsync(
-    //            x =>
-    //                x.Id == planActivityId &&
-    //                x.TrainingPlan.ChildId == childId,
-    //            cancellationToken);
+        if (request.Answers.Any(a =>
+                a is null ||
+                !questionIds.Contains(a.QuestionId)) ||
+            request.Answers
+                .Select(a => a.QuestionId)
+                .Distinct()
+                .Count() != request.Answers.Count)
+            {
+            throw new ArgumentException(
+                "Invalid or duplicate question IDs.");
+            }
 
-    //    if (planActivity is null)
-    //        return false;
 
-    //    if (planActivity.IsCompleted)
-    //        return true;
+        // ==========================================
+        // 4. Prepare result variables
+        // ==========================================
 
-    //    var answeredQuestions = planActivity.Questions
-    //        .Where(x => x.IsCorrect.HasValue)
-    //        .ToList();
+        int correctAnswers = 0;
+        int wrongAnswers = 0;
 
-    //    var correctAnswers = answeredQuestions
-    //        .Count(x => x.IsCorrect == true);
+        var savedAnswers = new List<TrainingPlanQuestionAnswer>();
 
-    //    var wrongAnswers = answeredQuestions
-    //        .Count(x => x.IsCorrect == false);
+        var answersByQuestionId = request.Answers
+            .ToDictionary(a => a.QuestionId);
 
-    //    var totalAnswered = correctAnswers + wrongAnswers;
 
-    //    planActivity.CorrectAnswers = correctAnswers;
-    //    planActivity.WrongAnswers = wrongAnswers;
+        // ==========================================
+        // 5. Grade all questions
+        // ==========================================
 
-    //    planActivity.Accuracy = totalAnswered == 0
-    //        ? 0
-    //        : Math.Round(
-    //            correctAnswers * 100.0 / totalAnswered,
-    //            2);
+        foreach (var question in questions)
+            {
+            var answer = answersByQuestionId[question.Id];
 
-    //    planActivity.ResponseTimeSeconds =
-    //        planActivity.Questions
-    //            .Where(x => x.ResponseTimeSeconds.HasValue)
-    //            .Sum(x => x.ResponseTimeSeconds ?? 0);
+            var options = question.Options
+                .Where(o => !o.IsDeleted)
+                .ToList();
 
-    //    planActivity.IsCompleted = true;
-    //    planActivity.CompletedAt = DateTime.UtcNow;
+            if (options.Count == 0)
+                {
+                throw new InvalidOperationException(
+                    $"Question {question.Id} has no options.");
+                }
 
-    //    var allActivitiesCompleted = await _context
-    //        .TrainingPlanActivities
-    //        .Where(x =>
-    //            x.TrainingPlanId == planActivity.TrainingPlanId &&
-    //            x.Id != planActivity.Id)
-    //        .AllAsync(
-    //            x => x.IsCompleted,
-    //            cancellationToken);
+            bool isCorrect;
+            List<Guid> selectedOptionIds;
 
-    //    if (allActivitiesCompleted)
-    //        {
-    //        planActivity.TrainingPlan.Status =
-    //            TrainingPlanStatus.Completed;
-    //        }
+            switch (question.Type)
+                {
+                // ==================================
+                // SingleChoice
+                // ==================================
 
-    //    await _context.SaveChangesAsync(cancellationToken);
+                case QuestionType.SingleChoice:
+                        {
+                        if (!answer.SelectedOptionId.HasValue ||
+                            answer.SelectedOptionIds is not null ||
+                            answer.OrderedOptionIds is not null)
+                            {
+                            throw new ArgumentException(
+                                $"Invalid SingleChoice answer for question {question.Id}.");
+                            }
 
-    //    return true;
-    //    }
+                        var selectedOption = options
+                            .FirstOrDefault(o =>
+                                o.Id == answer.SelectedOptionId.Value);
+
+                        if (selectedOption is null)
+                            {
+                            throw new ArgumentException(
+                                $"Invalid selected option for question {question.Id}.");
+                            }
+
+                        isCorrect = selectedOption.IsCorrect;
+
+                        selectedOptionIds = new List<Guid>
+                {
+                    selectedOption.Id
+                };
+
+                        break;
+                        }
+
+
+                // ==================================
+                // MultiSelect
+                // ==================================
+
+                case QuestionType.MultiSelect:
+                        {
+                        if (answer.SelectedOptionId.HasValue ||
+                            answer.OrderedOptionIds is not null ||
+                            answer.SelectedOptionIds is null ||
+                            answer.SelectedOptionIds.Count == 0)
+                            {
+                            throw new ArgumentException(
+                                $"Invalid MultiSelect answer for question {question.Id}.");
+                            }
+
+                        selectedOptionIds = answer.SelectedOptionIds;
+
+                        // Prevent duplicate selections
+                        if (selectedOptionIds.Distinct().Count()
+                            != selectedOptionIds.Count)
+                            {
+                            throw new ArgumentException(
+                                $"Duplicate options for question {question.Id}.");
+                            }
+
+                        var validIds = options
+                            .Select(o => o.Id)
+                            .ToHashSet();
+
+                        if (selectedOptionIds.Any(id =>
+                            !validIds.Contains(id)))
+                            {
+                            throw new ArgumentException(
+                                $"Invalid selected option for question {question.Id}.");
+                            }
+
+                        var correctIds = options
+                            .Where(o => o.IsCorrect)
+                            .Select(o => o.Id)
+                            .ToHashSet();
+
+                        if (correctIds.Count == 0)
+                            {
+                            throw new InvalidOperationException(
+                                $"MultiSelect question {question.Id} has no correct options.");
+                            }
+
+                        // All-or-nothing grading:
+                        // The selected options must exactly match
+                        // all correct options.
+                        isCorrect = selectedOptionIds
+                            .ToHashSet()
+                            .SetEquals(correctIds);
+
+                        break;
+                        }
+
+
+                // ==================================
+                // Sequence
+                // ==================================
+
+                case QuestionType.Sequence:
+                        {
+                        if (answer.SelectedOptionId.HasValue ||
+                            answer.SelectedOptionIds is not null ||
+                            answer.OrderedOptionIds is null)
+                            {
+                            throw new ArgumentException(
+                                $"Invalid Sequence answer for question {question.Id}.");
+                            }
+
+                        selectedOptionIds = answer.OrderedOptionIds;
+
+                        // Every option must appear exactly once
+                        if (selectedOptionIds.Count != options.Count ||
+                            selectedOptionIds.Distinct().Count()
+                                != options.Count)
+                            {
+                            throw new ArgumentException(
+                                $"All Sequence options must be submitted once for question {question.Id}.");
+                            }
+
+                        var validIds = options
+                            .Select(o => o.Id)
+                            .ToHashSet();
+
+                        if (selectedOptionIds.Any(id =>
+                            !validIds.Contains(id)))
+                            {
+                            throw new ArgumentException(
+                                $"Invalid Sequence option for question {question.Id}.");
+                            }
+
+                        // Validate CorrectOrder configuration
+                        if (options.Any(o => !o.CorrectOrder.HasValue) ||
+                            options.Select(o => o.CorrectOrder)
+                                .Distinct()
+                                .Count() != options.Count)
+                            {
+                            throw new InvalidOperationException(
+                                $"Invalid CorrectOrder configuration for question {question.Id}.");
+                            }
+
+                        // Build the correct sequence
+                        var correctOrder = options
+                            .OrderBy(o => o.CorrectOrder)
+                            .Select(o => o.Id)
+                            .ToList();
+
+                        // Order must match exactly
+                        isCorrect = selectedOptionIds
+                            .SequenceEqual(correctOrder);
+
+                        break;
+                        }
+
+
+                // ==================================
+                // Unsupported question types
+                // ==================================
+
+                default:
+                    throw new NotSupportedException(
+                        $"Unsupported question type: {question.Type}");
+                }
+
+
+            // ======================================
+            // 6. Update correct and wrong counts
+            // ======================================
+
+            if (isCorrect)
+                correctAnswers++;
+            else
+                wrongAnswers++;
+
+
+            // ======================================
+            // 7. Prepare child's answer for saving
+            // ======================================
+
+            savedAnswers.Add(new TrainingPlanQuestionAnswer
+                {
+                Id = Guid.NewGuid(),
+
+                TrainingPlanActivityId = planActivity.Id,
+
+                QuestionId = question.Id,
+
+                SelectedOptionIdsJson =
+                    JsonSerializer.Serialize(selectedOptionIds),
+
+                IsCorrect = isCorrect,
+
+                AnsweredAt = DateTime.UtcNow
+                });
+            }
+
+
+        // ==========================================
+        // 8. Calculate activity accuracy
+        // ==========================================
+
+        var accuracy = Math.Round(
+            correctAnswers * 100.0 / questions.Count,
+            2);
+
+
+        // ==========================================
+        // 9. Update TrainingPlanActivity
+        // ==========================================
+
+        planActivity.CorrectAnswers = correctAnswers;
+
+        planActivity.WrongAnswers = wrongAnswers;
+
+ 
+
+        planActivity.IsCompleted = true;
+
+        planActivity.CompletedAt = DateTime.UtcNow;
+
+
+        // ==========================================
+        // 10. Check if entire plan is completed
+        // ==========================================
+
+        var allOtherActivitiesCompleted =
+            await _context.TrainingPlanActivities
+                .Where(x =>
+                    x.TrainingPlanId == planActivity.TrainingPlanId &&
+                    x.Id != planActivity.Id)
+                .AllAsync(
+                    x => x.IsCompleted,
+                    cancellationToken);
+
+        if (allOtherActivitiesCompleted)
+            {
+            planActivity.TrainingPlan.Status =
+                TrainingPlanStatus.Completed;
+            }
+
+
+        // ==========================================
+        // 11. Save individual question answers
+        // ==========================================
+
+        _context.TrainingPlanQuestionAnswers
+            .AddRange(savedAnswers);
+
+
+        // ==========================================
+        // 12. Save all changes
+        // ==========================================
+
+        await _context.SaveChangesAsync(
+            cancellationToken);
+
+
+        // ==========================================
+        // 13. Return success only
+        // ==========================================
+
+        return true;
+        }
+
+    public async Task<TrainingActivityResultResponse?>
+        GetTrainingActivityResultAsync(
+            Guid childId,
+            Guid planActivityId,
+            CancellationToken cancellationToken = default)
+        {
+        // 1. Get completed activity
+        var activity = await _context.TrainingPlanActivities
+            .AsNoTracking()
+            .Include(x => x.Activity)
+                .ThenInclude(a => a.Questions)
+                    .ThenInclude(q => q.Options)
+            .FirstOrDefaultAsync(
+                x =>
+                    x.Id == planActivityId &&
+                    x.TrainingPlan.ChildId == childId &&
+                    x.IsCompleted,
+                cancellationToken);
+
+        if (activity is null)
+            return null;
+
+        // 2. Get saved answers
+        var savedAnswers = await _context.TrainingPlanQuestionAnswers
+            .AsNoTracking()
+            .Where(x => x.TrainingPlanActivityId == planActivityId)
+            .ToListAsync(cancellationToken);
+
+        // 3. Map question results
+        var questionResults = new List<TrainingQuestionResultResponse>();
+
+        foreach (var savedAnswer in savedAnswers)
+            {
+            var question = activity.Activity.Questions
+                .FirstOrDefault(q => q.Id == savedAnswer.QuestionId);
+
+            if (question is null)
+                continue;
+
+            var selectedIds = JsonSerializer.Deserialize<List<Guid>>(
+                savedAnswer.SelectedOptionIdsJson) ?? [];
+
+            var optionsById = question.Options
+                .ToDictionary(o => o.Id);
+
+            // Keep the same order submitted by the child
+            var selectedOptions = selectedIds
+                .Where(id => optionsById.ContainsKey(id))
+                .Select(id =>
+                {
+                    var option = optionsById[id];
+
+                    return new TrainingSelectedOptionResponse
+                        {
+                        Id = option.Id,
+                        OptionText = option.OptionText,
+                        OptionImageUrl = option.OptionImageUrl
+                        };
+                })
+                .ToList();
+
+            questionResults.Add(new TrainingQuestionResultResponse
+                {
+                QuestionId = question.Id,
+                QuestionText = question.QuestionText,
+                QuestionImageUrl = question.QuestionImageUrl,
+                Type = question.Type,
+                SelectedOptions = selectedOptions,
+                IsCorrect = savedAnswer.IsCorrect
+                });
+            }
+
+        // 4. Return complete result
+        return new TrainingActivityResultResponse
+            {
+            TrainingPlanActivityId = activity.Id,
+
+            CorrectAnswers = (int)activity.CorrectAnswers,
+            WrongAnswers = (int)activity.WrongAnswers,
+
+
+            IsCompleted = activity.IsCompleted,
+            CompletedAt = activity.CompletedAt,
+
+            Questions = questionResults
+                .OrderBy(q => activity.Activity.Questions
+                    .First(x => x.Id == q.QuestionId).Order)
+                .ToList()
+            };
+        }
     }

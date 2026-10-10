@@ -124,6 +124,22 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .HasForeignKey(r => r.ChildId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.Entity<TrainingPlanQuestionAnswer>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+
+            entity.HasIndex(x => new
+                {
+                x.TrainingPlanActivityId,
+                x.QuestionId
+                }).IsUnique();
+
+            entity.HasOne(x => x.TrainingPlanActivity)
+                .WithMany()
+                .HasForeignKey(x => x.TrainingPlanActivityId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         builder.Entity<Report>()
             .HasOne(r => r.Specialist)
             .WithMany(u => u.ReportsCreated)

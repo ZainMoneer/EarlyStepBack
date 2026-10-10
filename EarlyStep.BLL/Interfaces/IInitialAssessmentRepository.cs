@@ -44,4 +44,9 @@ public interface IInitialAssessmentRepository
         Guid assessmentId,
         CancellationToken cancellationToken = default);
 
-}
+    Task<InitialAssessmentResultResponse?>
+    GetInitialAssessmentResultAsync(
+        Guid childId,
+        CancellationToken cancellationToken = default);
+
+    }

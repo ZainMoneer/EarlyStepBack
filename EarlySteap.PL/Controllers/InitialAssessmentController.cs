@@ -20,7 +20,7 @@ public class InitialAssessmentController : ControllerBase
 
 
     [HttpGet("categories")]
-    [Authorize]
+    [Authorize(Roles = "معلم/ة,أخصائي/ة")]
     public async Task<IActionResult> GetCategories(
     CancellationToken cancellationToken)
         {
@@ -222,6 +222,23 @@ public class InitialAssessmentController : ControllerBase
                     "لا يمكن إنهاء التقييم. تأكد من الإجابة على جميع الأسئلة."
                 });
             }
+
+        return Ok(result);
+        }
+    [HttpGet("{childId:guid}/result")]
+    [Authorize(Roles = "Admin,أخصائي/ة")]
+    public async Task<IActionResult> GetResult(
+    Guid childId,
+    CancellationToken cancellationToken)
+        {
+        var result = await _repository
+            .GetInitialAssessmentResultAsync(
+                childId,
+                cancellationToken);
+
+        if (result == null)
+            return NotFound(
+                "No completed assessment found for this child.");
 
         return Ok(result);
         }
