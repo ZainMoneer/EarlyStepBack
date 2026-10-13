@@ -53,15 +53,50 @@ public class TeacherRepository : ITeacherRepository
                 })
             .ToListAsync(cancellationToken);
         }
-    public async Task<List<TrainingPlanFeedbackResponse>>
-    GetFeedbacksAsync(
-        Guid teacherId,
+
+    public async Task<List<TrainingPlanFeedbackResponse>> GetChildFeedbacksAsync(
+        Guid currentUserId,
+        Guid childId,
+        bool isSpecialist,
         CancellationToken cancellationToken = default)
         {
+        // 1. Check whether the current user has access to this child
+        var hasAccess = await _context.Children
+            .AsNoTracking()
+            .AnyAsync(c =>
+                c.Id == childId &&
+                (
+                    (isSpecialist && c.SpecialistId == currentUserId) ||
+                    (!isSpecialist && c.TeacherId == currentUserId)
+                ),
+                cancellationToken);
+
+        if (!hasAccess)
+            {
+            throw new KeyNotFoundException(
+                "الطفل غير موجود أو ليس لديك صلاحية لعرض ملاحظاته.");
+            }
+
+        // 2. Find the child's training plan
+        var trainingPlan = await _context.TrainingPlans
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                p => p.ChildId == childId,
+                cancellationToken);
+
+        if (trainingPlan is null)
+            {
+            return new List<TrainingPlanFeedbackResponse>();
+            }
+
+        // 3. Get feedbacks belonging to this training plan
         var feedbacks = await _context.TrainingPlanFeedback
+            .AsNoTracking()
             .Include(f => f.Child)
             .Include(f => f.Teacher)
-            .Where(f => f.TeacherId == teacherId)
+            .Where(f =>
+                f.ChildId == childId &&
+                f.TrainingPlanId == trainingPlan.Id)
             .OrderByDescending(f => f.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -69,20 +104,34 @@ public class TeacherRepository : ITeacherRepository
             .Select(MapToResponse)
             .ToList();
         }
-    public async Task<TrainingPlanFeedbackResponse?>
-        GetFeedbackByIdAsync(
-            Guid teacherId,
-            Guid feedbackId,
-            CancellationToken cancellationToken = default)
+
+    public async Task<TrainingPlanFeedbackResponse?> GetFeedbackByIdAsync(
+    Guid currentUserId,
+    Guid feedbackId,
+    bool isSpecialist,
+    CancellationToken cancellationToken = default)
         {
-        var feedback = await _context.TrainingPlanFeedback
+        var query = _context.TrainingPlanFeedback
+            .AsNoTracking()
             .Include(f => f.Child)
             .Include(f => f.Teacher)
-            .FirstOrDefaultAsync(
-                f =>
-                    f.Id == feedbackId &&
-                    f.TeacherId == teacherId,
-                cancellationToken);
+            .Where(f => f.Id == feedbackId);
+
+        if (isSpecialist)
+            {
+            // Specialist can access feedback for assigned children
+            query = query.Where(f =>
+                f.Child.SpecialistId == currentUserId);
+            }
+        else
+            {
+            // Teacher can access only their own feedback
+            query = query.Where(f =>
+                f.TeacherId == currentUserId);
+            }
+
+        var feedback = await query
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (feedback is null)
             return null;
@@ -90,44 +139,66 @@ public class TeacherRepository : ITeacherRepository
         return MapToResponse(feedback);
         }
 
-    public async Task<TrainingPlanFeedbackResponse>
-        CreateFeedbackAsync(
-            Guid teacherId,
-            Guid childId,
-            CreateTrainingPlanFeedbackRequest request,
-            CancellationToken cancellationToken = default)
+
+    public async Task<TrainingPlanFeedbackResponse> CreateFeedbackAsync(
+        Guid teacherId,
+        Guid childId,
+        CreateTrainingPlanFeedbackRequest request,
+        CancellationToken cancellationToken = default)
         {
+        // 1. Verify child belongs to teacher
         var child = await _context.Children
             .Include(c => c.Teacher)
             .FirstOrDefaultAsync(
-                c =>
-                    c.Id == childId &&
-                    c.TeacherId == teacherId,
+                c => c.Id == childId &&
+                     c.TeacherId == teacherId,
                 cancellationToken);
 
         if (child is null)
+            {
             throw new KeyNotFoundException(
                 "الطفل غير موجود أو غير تابع لهذا المعلم.");
+            }
 
+        // 2. Get child's training plan assigned to this teacher
+        var trainingPlan = await _context.TrainingPlans
+            .FirstOrDefaultAsync(
+                p => p.ChildId == childId &&
+                     p.TeacherId == teacherId,
+                cancellationToken);
+
+        if (trainingPlan is null)
+            {
+            throw new KeyNotFoundException(
+                "لا توجد خطة تدريبية لهذا الطفل مرتبطة بهذا المعلم.");
+            }
+
+        // 3. Validate feedback content
+        if (string.IsNullOrWhiteSpace(request.Content))
+            {
+            throw new ArgumentException(
+                "محتوى الملاحظة مطلوب.");
+            }
+
+        // 4. Create feedback
         var feedback = new TrainingPlanFeedback
             {
             Id = Guid.NewGuid(),
 
+            TrainingPlanId = trainingPlan.Id,
             ChildId = childId,
             TeacherId = teacherId,
 
-            Content = request.Content,
-
+            Content = request.Content.Trim(),
             CreatedAt = DateTime.UtcNow
             };
 
-        await _context.TrainingPlanFeedback.AddAsync(
-            feedback,
-            cancellationToken);
+        // 5. Save
+        _context.TrainingPlanFeedback.Add(feedback);
 
-        await _context.SaveChangesAsync(
-            cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
 
+        // 6. Return response
         return new TrainingPlanFeedbackResponse
             {
             Id = feedback.Id,
@@ -142,6 +213,8 @@ public class TeacherRepository : ITeacherRepository
             CreatedAt = feedback.CreatedAt
             };
         }
+
+
 
     public async Task<bool>
         UpdateFeedbackAsync(

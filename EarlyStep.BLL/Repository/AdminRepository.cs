@@ -185,6 +185,24 @@ public class AdminRepository : IAdminRepository
     }
 
 
+    public async Task<List<AdminSpecialistResponse>> GetAllSpecialistsAsync(
+        CancellationToken cancellationToken = default)
+        {
+        var specialists = await _userManager
+            .GetUsersInRoleAsync("أخصائي/ة");
+
+        return specialists
+            .Select(user => new AdminSpecialistResponse
+                {
+                Id = user.Id,
+                FullName = user.FullName,
+                Email = user.Email,
+                IsActive = user.IsActive
+                })
+            .OrderBy(user => user.FullName)
+            .ToList();
+        }
+
     public async Task<bool> AssignChildrenToSpecialistAsync(
         AssignChildrenToSpecialistRequest request,
         CancellationToken cancellationToken = default)

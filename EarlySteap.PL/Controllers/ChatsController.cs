@@ -2,6 +2,7 @@ using EarlySteap.PL.Hubs;
 using EarlyStep.BLL.Interfaces;
 using EarlyStep.Contracts.DTOS.Requests.ChatRequests;
 using EarlyStep.Contracts.DTOS.Responses.ChatResponses;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
@@ -10,7 +11,7 @@ namespace EarlySteap.PL.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-//[Authorize]
+[Authorize]
 public class ChatsController : ControllerBase
     {
     private readonly IChatRepository _chatRepository;

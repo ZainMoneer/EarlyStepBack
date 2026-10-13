@@ -22,6 +22,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
         Guid childId,
         CancellationToken cancellationToken = default)
         {
+        // 1. Get training plan for the assigned specialist
         var plan = await _context.TrainingPlans
             .AsNoTracking()
             .Include(x => x.Child)
@@ -37,6 +38,22 @@ public class TrainingPlanRepository : ITrainingPlanRepository
 
         if (plan is null)
             return null;
+
+        var activeActivities = plan.Activities
+            .Where(x => !x.Activity.IsDeleted)
+            .OrderBy(x => x.Order)
+            .ToList();
+
+        var totalActivities = activeActivities.Count;
+
+        var completedActivities = activeActivities
+            .Count(x => x.IsCompleted);
+
+        var progress = totalActivities == 0
+            ? 0
+            : (int)Math.Round(
+                completedActivities * 100.0 / totalActivities,
+                MidpointRounding.AwayFromZero);
 
         return new TrainingPlanResponse
             {
@@ -55,9 +72,9 @@ public class TrainingPlanRepository : ITrainingPlanRepository
 
             Status = plan.Status,
 
-            Activities = plan.Activities
-                .Where(x => !x.Activity.IsDeleted)
-                .OrderBy(x => x.Order)
+            Progress = progress,
+
+            Activities = activeActivities
                 .Select(x => new TrainingPlanActivityResponse
                     {
                     trainingPlanActivityId = x.Id,
@@ -71,6 +88,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
                     Order = x.Order,
                     AssignedAt = x.AssignedAt,
 
+                    Score = x.Score,
                     CorrectAnswers = x.CorrectAnswers,
                     WrongAnswers = x.WrongAnswers,
 
@@ -80,10 +98,6 @@ public class TrainingPlanRepository : ITrainingPlanRepository
                 .ToList()
             };
         }
-
-    // =========================================================
-    // Get Activities For Assignment Modal
-    // =========================================================
 
     public async Task<List<AvailableActivityResponse>>
         GetAvailableActivitiesForChildAsync(
@@ -144,9 +158,6 @@ public class TrainingPlanRepository : ITrainingPlanRepository
         return activities;
         }
 
-    // =========================================================
-    // Assign Activity To Child
-    // =========================================================
 
     public async Task<TrainingPlanActivityResponse?>
         AssignActivityToChildAsync(
@@ -155,6 +166,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
             AssignActivityToChildRequest request,
             CancellationToken cancellationToken = default)
         {
+        // 1. Get child and verify specialist assignment
         var child = await _context.Children
             .FirstOrDefaultAsync(
                 x =>
@@ -165,6 +177,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
         if (child is null)
             return null;
 
+        // 2. Validate activity
         var activity = await _context.Activities
             .AsNoTracking()
             .FirstOrDefaultAsync(
@@ -176,6 +189,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
         if (activity is null)
             return null;
 
+        // 3. Check existing training plan
         var existingPlan = await _context.TrainingPlans
             .FirstOrDefaultAsync(
                 x =>
@@ -183,7 +197,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
                     x.SpecialistId == specialistId,
                 cancellationToken);
 
-        // منع تكرار نفس النشاط للطفل
+        // 4. Prevent assigning the same activity twice
         var alreadyAssigned = existingPlan is not null &&
             await _context.TrainingPlanActivities.AnyAsync(
                 x =>
@@ -194,19 +208,22 @@ public class TrainingPlanRepository : ITrainingPlanRepository
         if (alreadyAssigned)
             return null;
 
-        // إنشاء خطة تلقائيًا إذا لم تكن موجودة
+        // 5. Create training plan if it doesn't exist
         if (existingPlan is null)
             {
+            // Teacher must be assigned before creating a plan
+            if (child.TeacherId is null)
+                {
+                throw new InvalidOperationException(
+                    "يجب تعيين معلم للطفل قبل إنشاء الخطة التدريبية.");
+                }
+
             existingPlan = new TrainingPlan
                 {
                 Id = Guid.NewGuid(),
-
                 ChildId = childId,
                 SpecialistId = specialistId,
-
-                // إذا TeacherId إجباري في المودل
-                TeacherId = (Guid)child.TeacherId,
-
+                TeacherId = child.TeacherId.Value,
                 Status = TrainingPlanStatus.Active
                 };
 
@@ -216,18 +233,20 @@ public class TrainingPlanRepository : ITrainingPlanRepository
             }
         else
             {
-            // إذا كانت الخطة مكتملة، نعيدها نشطة
+            // Reactivate completed plan when adding a new activity
             if (existingPlan.Status == TrainingPlanStatus.Completed)
                 {
                 existingPlan.Status = TrainingPlanStatus.Active;
                 }
             }
 
+        // 6. Calculate activity order
         var lastOrder = await _context.TrainingPlanActivities
             .Where(x => x.TrainingPlanId == existingPlan.Id)
             .Select(x => (int?)x.Order)
             .MaxAsync(cancellationToken) ?? 0;
 
+        // 7. Create new plan activity
         var planActivity = new TrainingPlanActivity
             {
             Id = Guid.NewGuid(),
@@ -245,14 +264,15 @@ public class TrainingPlanRepository : ITrainingPlanRepository
             planActivity,
             cancellationToken);
 
+        // 8. Save changes
         await _context.SaveChangesAsync(cancellationToken);
 
+        // 9. Return activity response
         return new TrainingPlanActivityResponse
             {
             trainingPlanActivityId = planActivity.Id,
 
             ActivityId = activity.Id,
-
             Title = activity.Title,
             Description = activity.Description,
             IconUrl = activity.IconUrl,
@@ -260,6 +280,10 @@ public class TrainingPlanRepository : ITrainingPlanRepository
 
             Order = planActivity.Order,
             AssignedAt = planActivity.AssignedAt,
+
+            Score = planActivity.Score,
+            CorrectAnswers = planActivity.CorrectAnswers,
+            WrongAnswers = planActivity.WrongAnswers,
 
             IsCompleted = planActivity.IsCompleted,
             CompletedAt = planActivity.CompletedAt
@@ -322,9 +346,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
             };
         }
 
-    // =========================================================
-    // Child Activities By Type
-    // =========================================================
+
 
     public async Task<List<ChildActivityResponse>>
         GetChildActivitiesAsync(
@@ -354,9 +376,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
             .ToListAsync(cancellationToken);
         }
 
-    // =========================================================
-    // Child Activity Details
-    // =========================================================
+
     public async Task<ChildActivityDetailsResponse?>
         GetChildActivityByIdAsync(
             Guid childId,
@@ -452,8 +472,10 @@ public class TrainingPlanRepository : ITrainingPlanRepository
             return false;
 
         if (planActivity.IsCompleted)
+            {
             throw new InvalidOperationException(
-                "Activity already completed.");
+                "تم إرسال نتيجة هذا النشاط مسبقًا.");
+            }
 
 
         // ==========================================
@@ -482,7 +504,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
                 "All activity questions must be answered.");
             }
 
- 
+
 
         var questionIds = questions
             .Select(q => q.Id)
@@ -731,28 +753,20 @@ public class TrainingPlanRepository : ITrainingPlanRepository
                 });
             }
 
-
-        // ==========================================
-        // 8. Calculate activity accuracy
-        // ==========================================
-
+        // 8. Calculate activity score
         var accuracy = Math.Round(
             correctAnswers * 100.0 / questions.Count,
             2);
 
+        planActivity.Score = (int)Math.Round(
+            accuracy,
+            MidpointRounding.AwayFromZero);
 
-        // ==========================================
         // 9. Update TrainingPlanActivity
-        // ==========================================
-
         planActivity.CorrectAnswers = correctAnswers;
-
         planActivity.WrongAnswers = wrongAnswers;
 
- 
-
         planActivity.IsCompleted = true;
-
         planActivity.CompletedAt = DateTime.UtcNow;
 
 
@@ -803,9 +817,35 @@ public class TrainingPlanRepository : ITrainingPlanRepository
         GetTrainingActivityResultAsync(
             Guid childId,
             Guid planActivityId,
+            Guid currentUserId,
+            string currentUserRole,
             CancellationToken cancellationToken = default)
         {
-        // 1. Get completed activity
+        // 1. Verify access to the child
+        var hasAccess = currentUserRole switch
+            {
+                "أخصائي/ة" => await _context.Children
+                    .AnyAsync(c =>
+                        c.Id == childId &&
+                        c.SpecialistId == currentUserId,
+                        cancellationToken),
+
+                "معلم/ة" => await _context.Children
+                    .AnyAsync(c =>
+                        c.Id == childId &&
+                        c.TeacherId == currentUserId,
+                        cancellationToken),
+
+                _ => false
+                };
+
+        if (!hasAccess)
+            {
+            throw new UnauthorizedAccessException(
+                "You are not authorized to view this child's activity result.");
+            }
+
+        // 2. Get completed training plan activity
         var activity = await _context.TrainingPlanActivities
             .AsNoTracking()
             .Include(x => x.Activity)
@@ -821,19 +861,21 @@ public class TrainingPlanRepository : ITrainingPlanRepository
         if (activity is null)
             return null;
 
-        // 2. Get saved answers
+        // 3. Get saved answers
         var savedAnswers = await _context.TrainingPlanQuestionAnswers
             .AsNoTracking()
-            .Where(x => x.TrainingPlanActivityId == planActivityId)
+            .Where(x =>
+                x.TrainingPlanActivityId == planActivityId)
             .ToListAsync(cancellationToken);
 
-        // 3. Map question results
+        // 4. Map question results
         var questionResults = new List<TrainingQuestionResultResponse>();
 
         foreach (var savedAnswer in savedAnswers)
             {
             var question = activity.Activity.Questions
-                .FirstOrDefault(q => q.Id == savedAnswer.QuestionId);
+                .FirstOrDefault(q =>
+                    q.Id == savedAnswer.QuestionId);
 
             if (question is null)
                 continue;
@@ -871,14 +913,25 @@ public class TrainingPlanRepository : ITrainingPlanRepository
                 });
             }
 
-        // 4. Return complete result
+        // 5. Return complete activity result
         return new TrainingActivityResultResponse
             {
             TrainingPlanActivityId = activity.Id,
 
+            // Added activity details
+            ActivityId = activity.ActivityId,
+            Title = activity.Activity.Title,
+            Description = activity.Activity.Description,
+            IconUrl = activity.Activity.IconUrl,
+            Type = activity.Activity.Type,
+
+            Order = activity.Order,
+            AssignedAt = activity.AssignedAt,
+
+            Score = activity.Score,
+
             CorrectAnswers = (int)activity.CorrectAnswers,
             WrongAnswers = (int)activity.WrongAnswers,
-
 
             IsCompleted = activity.IsCompleted,
             CompletedAt = activity.CompletedAt,
@@ -889,4 +942,5 @@ public class TrainingPlanRepository : ITrainingPlanRepository
                 .ToList()
             };
         }
+
     }

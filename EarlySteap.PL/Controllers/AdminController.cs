@@ -73,6 +73,17 @@ public class AdminController : ControllerBase
         }
 
 
+    [HttpGet("specialists")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetAllSpecialists(
+        CancellationToken cancellationToken)
+        {
+        var specialists = await _adminRepository
+            .GetAllSpecialistsAsync(cancellationToken);
+
+        return Ok(specialists);
+        }
+
 
     [HttpPost("assign-children-to-specialist")]
     public async Task<IActionResult> AssignChildrenToSpecialist(

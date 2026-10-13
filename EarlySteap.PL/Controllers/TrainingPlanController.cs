@@ -108,27 +108,37 @@ public class TrainingPlanController : ControllerBase
                 message = "المستخدم غير مصادق عليه."
                 });
 
-        var result = await _trainingPlanRepository
-            .AssignActivityToChildAsync(
-                specialistId.Value,
-                childId,
-                request,
-                cancellationToken);
+        try
+            {
+            var result = await _trainingPlanRepository
+                .AssignActivityToChildAsync(
+                    specialistId.Value,
+                    childId,
+                    request,
+                    cancellationToken);
 
-        if (result is null)
+            if (result is null)
+                return BadRequest(new
+                    {
+                    message =
+                        "تعذر إضافة النشاط. تأكد أن الطفل تابع لك، وأن النشاط موجود وغير محذوف، وأنه غير مضاف مسبقًا."
+                    });
+
+            return Ok(new
+                {
+                message = "تمت إضافة النشاط إلى الخطة التدريبية بنجاح.",
+                activity = result
+                });
+            }
+        catch (InvalidOperationException ex)
+            when (ex.Message == "يجب تعيين معلم للطفل قبل إنشاء الخطة التدريبية.")
+            {
             return BadRequest(new
                 {
-                message =
-                    "تعذر إضافة النشاط. تأكد أن الطفل تابع لك، وأن النشاط موجود وغير محذوف، وأنه غير مضاف مسبقًا."
+                message = ex.Message
                 });
-
-        return Ok(new
-            {
-            message = "تمت إضافة النشاط إلى الخطة التدريبية بنجاح.",
-            activity = result
-            });
+            }
         }
-
 
     [HttpDelete("specialist/children/{childId:guid}/activities/{activityId:guid}")]
     [Authorize(Roles = "أخصائي/ة")]
@@ -253,51 +263,105 @@ public class TrainingPlanController : ControllerBase
                 };
         }
     [HttpPost("children/{childId:guid}/activities/{planActivityId:guid}/submit")]
-    [Authorize (Roles ="ولي أمر")]
-
+    [Authorize(Roles = "ولي أمر")]
     public async Task<IActionResult> SubmitActivityAnswers(
         Guid childId,
         Guid planActivityId,
         [FromBody] SubmitActivityAnswersRequest request,
         CancellationToken cancellationToken)
         {
-        var success = await _trainingPlanRepository
-            .SubmitActivityAnswersAsync(
-                childId,
-                planActivityId,
-                request,
-                cancellationToken);
-
-        if (!success)
-            return NotFound(new
-                {
-                message = "Activity not found."
-                });
-
-        return Ok(new
+        try
             {
-            message = "Activity submitted successfully."
-            });
+            if (request?.Answers is null ||
+                request.Answers.Count == 0)
+                {
+                return BadRequest(new
+                    {
+                    message = "يجب إرسال إجابة واحدة على الأقل."
+                    });
+                }
+
+            var success = await _trainingPlanRepository
+                .SubmitActivityAnswersAsync(
+                    childId,
+                    planActivityId,
+                    request,
+                    cancellationToken);
+
+            if (!success)
+                {
+                return NotFound(new
+                    {
+                    message = "النشاط غير موجود في الخطة التدريبية."
+                    });
+                }
+
+            return Ok(new
+                {
+                message = "تم إرسال إجابات النشاط بنجاح."
+                });
+            }
+        catch (ArgumentException ex)
+            {
+            return BadRequest(new
+                {
+                message = ex.Message
+                });
+            }
+        catch (InvalidOperationException ex)
+            when (ex.Message == "تم إرسال نتيجة هذا النشاط مسبقًا.")
+            {
+            return Conflict(new
+                {
+                message = ex.Message
+                });
+            }
         }
     [HttpGet("children/{childId:guid}/activities/{planActivityId:guid}/result")]
-    [Authorize(Roles = "=أخصائي/ة,معلم/ة")]
-
-
+    [Authorize(Roles = "أخصائي/ة,معلم/ة")]
     public async Task<ActionResult<TrainingActivityResultResponse>>
-        GetActivityResult(
-            Guid childId,
-            Guid planActivityId,
-            CancellationToken cancellationToken)
+    GetActivityResult(
+        Guid childId,
+        Guid planActivityId,
+        CancellationToken cancellationToken)
         {
-        var result = await _trainingPlanRepository
-            .GetTrainingActivityResultAsync(
-                childId,
-                planActivityId,
-                cancellationToken);
+        var currentUserId = GetCurrentUserId();
 
-        if (result is null)
-            return NotFound("Activity result not found.");
+        if (currentUserId is null)
+            return Unauthorized();
 
-        return Ok(result);
+        var currentUserRole = User.IsInRole("أخصائي/ة")
+            ? "أخصائي/ة"
+            : User.IsInRole("معلم/ة")
+                ? "معلم/ة"
+                : string.Empty;
+
+        try
+            {
+            var result = await _trainingPlanRepository
+                .GetTrainingActivityResultAsync(
+                    childId,
+                    planActivityId,
+                    currentUserId.Value,
+                    currentUserRole,
+                    cancellationToken);
+
+            if (result is null)
+                {
+                return NotFound(new
+                    {
+                    message = "Activity result not found."
+                    });
+                }
+
+            return Ok(result);
+            }
+        catch (UnauthorizedAccessException)
+            {
+            return StatusCode(403, new
+                {
+                message = "ليس لديك صلاحية لعرض نتيجة نشاط هذا الطفل."
+                });
+            }
         }
     }

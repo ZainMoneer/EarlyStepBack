@@ -1,4 +1,5 @@
-﻿using EarlyStep.BLL.Interfaces;
+﻿
+using EarlyStep.BLL.Interfaces;
 using EarlyStep.Contracts.DTOS.Requests.TeacherRequests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +9,7 @@ namespace EarlySteap.PL.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "معلم/ة")]
+[Authorize]
 public class TeacherController : ControllerBase
     {
     private readonly ITeacherRepository _teacherRepository;
@@ -20,75 +21,125 @@ public class TeacherController : ControllerBase
         }
 
 
+
     [HttpGet("dashboard")]
+    [Authorize(Roles = "معلم/ة")]
     public async Task<IActionResult> GetDashboard(
         CancellationToken cancellationToken)
         {
         var teacherId = GetUserId();
 
-        var result =
-            await _teacherRepository.GetDashboardAsync(
-                teacherId,
+        if (teacherId is null)
+            return Unauthorized(new
+                {
+                message = "تعذر تحديد هوية المعلم من التوكن."
+                });
+
+        var result = await _teacherRepository
+            .GetDashboardAsync(
+                teacherId.Value,
                 cancellationToken);
 
         return Ok(result);
         }
 
 
+
     [HttpGet("children")]
+    [Authorize(Roles = "معلم/ة")]
     public async Task<IActionResult> GetChildren(
         CancellationToken cancellationToken)
         {
         var teacherId = GetUserId();
 
-        var result =
-            await _teacherRepository.GetChildrenAsync(
-                teacherId,
+        if (teacherId is null)
+            return Unauthorized(new
+                {
+                message = "تعذر تحديد هوية المعلم من التوكن."
+                });
+
+        var result = await _teacherRepository
+            .GetChildrenAsync(
+                teacherId.Value,
                 cancellationToken);
 
         return Ok(result);
         }
 
-    [HttpGet("feedbacks")]
-    public async Task<IActionResult> GetFeedbacks(
-    CancellationToken cancellationToken)
-        {
-        var teacherId = Guid.Parse(
-            User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
-        var feedbacks = await _teacherRepository
-            .GetFeedbacksAsync(
-                teacherId,
-                cancellationToken);
-
-        return Ok(feedbacks);
-        }
-
-    [HttpGet("notes/{noteId}")]
-    public async Task<IActionResult> GetFeedbackById(
-        Guid noteId,
+    [HttpGet("children/{childId:guid}/feedbacks")]
+    [Authorize(Roles = "أخصائي/ة,معلم/ة")]
+    public async Task<IActionResult> GetChildFeedbacks(
+        Guid childId,
         CancellationToken cancellationToken)
         {
-        var teacherId = GetUserId();
+        var currentUserId = GetUserId();
 
-        var result =
-            await _teacherRepository.GetFeedbackByIdAsync(
-                teacherId,
-                noteId,
-                cancellationToken);
-
-        if (result == null)
+        if (currentUserId is null)
             {
-            return NotFound(new
+            return Unauthorized(new
                 {
-                message = "الملاحظة غير موجودة."
+                message = "تعذر تحديد هوية المستخدم من التوكن."
                 });
             }
 
+        var isSpecialist = User.IsInRole("أخصائي/ة");
+
+        try
+            {
+            var feedbacks = await _teacherRepository.GetChildFeedbacksAsync(
+                currentUserId.Value,
+                childId,
+                isSpecialist,
+                cancellationToken);
+
+            return Ok(feedbacks);
+            }
+        catch (KeyNotFoundException ex)
+            {
+            return NotFound(new
+                {
+                message = ex.Message
+                });
+            }
+        }
+
+    [HttpGet("notes/{noteId:guid}")]
+    [Authorize(Roles = "أخصائي/ة,معلم/ة")]
+    public async Task<IActionResult> GetFeedbackById(
+    Guid noteId,
+    CancellationToken cancellationToken)
+        {
+        var currentUserId = GetUserId();
+
+        if (currentUserId is null)
+            return Unauthorized(new
+                {
+                message = "تعذر تحديد هوية المستخدم من التوكن."
+                });
+
+        var isSpecialist = User.IsInRole("أخصائي/ة");
+
+        var result = await _teacherRepository.GetFeedbackByIdAsync(
+            currentUserId.Value,
+            noteId,
+            isSpecialist,
+            cancellationToken);
+
+        if (result is null)
+            return NotFound(new
+                {
+                message = "الملاحظة غير موجودة أو ليس لديك صلاحية لعرضها."
+                });
+
         return Ok(result);
         }
 
-    [HttpPost("children/{childId}/notes")]
+
+
+
+
+    [HttpPost("children/{childId:guid}/notes")]
+    [Authorize(Roles = "معلم/ة")]
     public async Task<IActionResult> CreateFeedback(
         Guid childId,
         [FromBody] CreateTrainingPlanFeedbackRequest request,
@@ -96,11 +147,17 @@ public class TeacherController : ControllerBase
         {
         var teacherId = GetUserId();
 
+        if (teacherId is null)
+            return Unauthorized(new
+                {
+                message = "تعذر تحديد هوية المعلم من التوكن."
+                });
+
         try
             {
-            var result =
-                await _teacherRepository.CreateFeedbackAsync(
-                    teacherId,
+            var result = await _teacherRepository
+                .CreateFeedbackAsync(
+                    teacherId.Value,
                     childId,
                     request,
                     cancellationToken);
@@ -117,7 +174,9 @@ public class TeacherController : ControllerBase
         }
 
 
-    [HttpPut("notes/{noteId}")]
+
+    [HttpPut("notes/{noteId:guid}")]
+    [Authorize(Roles = "معلم/ة")]
     public async Task<IActionResult> UpdateFeedback(
         Guid noteId,
         [FromBody] UpdateTrainingPlanFeedbackRequest request,
@@ -125,20 +184,24 @@ public class TeacherController : ControllerBase
         {
         var teacherId = GetUserId();
 
-        var result =
-            await _teacherRepository.UpdateFeedbackAsync(
-                teacherId,
+        if (teacherId is null)
+            return Unauthorized(new
+                {
+                message = "تعذر تحديد هوية المعلم من التوكن."
+                });
+
+        var result = await _teacherRepository
+            .UpdateFeedbackAsync(
+                teacherId.Value,
                 noteId,
                 request,
                 cancellationToken);
 
         if (!result)
-            {
             return NotFound(new
                 {
                 message = "الملاحظة غير موجودة."
                 });
-            }
 
         return Ok(new
             {
@@ -147,26 +210,31 @@ public class TeacherController : ControllerBase
         }
 
 
-    [HttpDelete("notes/{noteId}")]
+    [HttpDelete("notes/{noteId:guid}")]
+    [Authorize(Roles = "معلم/ة")]
     public async Task<IActionResult> DeleteFeedback(
         Guid noteId,
         CancellationToken cancellationToken)
         {
         var teacherId = GetUserId();
 
-        var result =
-            await _teacherRepository.DeleteFeedbackAsync(
-                teacherId,
+        if (teacherId is null)
+            return Unauthorized(new
+                {
+                message = "تعذر تحديد هوية المعلم من التوكن."
+                });
+
+        var result = await _teacherRepository
+            .DeleteFeedbackAsync(
+                teacherId.Value,
                 noteId,
                 cancellationToken);
 
         if (!result)
-            {
             return NotFound(new
                 {
                 message = "الملاحظة غير موجودة."
                 });
-            }
 
         return Ok(new
             {
@@ -175,11 +243,14 @@ public class TeacherController : ControllerBase
         }
 
 
-    private Guid GetUserId()
+
+    private Guid? GetUserId()
         {
         var userId = User.FindFirstValue(
             ClaimTypes.NameIdentifier);
 
-        return Guid.Parse(userId!);
+        return Guid.TryParse(userId, out var id)
+            ? id
+            : null;
         }
     }

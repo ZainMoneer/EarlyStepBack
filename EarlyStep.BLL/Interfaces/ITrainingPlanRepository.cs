@@ -55,9 +55,10 @@ public interface ITrainingPlanRepository
         SubmitActivityAnswersRequest request,
         CancellationToken cancellationToken = default);
 
-    Task<TrainingActivityResultResponse?>
-        GetTrainingActivityResultAsync(
-            Guid childId,
-            Guid planActivityId,
-            CancellationToken cancellationToken = default);
+    Task<TrainingActivityResultResponse?> GetTrainingActivityResultAsync(
+     Guid childId,
+     Guid planActivityId,
+     Guid currentUserId,
+     string currentUserRole,
+     CancellationToken cancellationToken = default);
     }

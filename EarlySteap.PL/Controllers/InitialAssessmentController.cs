@@ -20,7 +20,7 @@ public class InitialAssessmentController : ControllerBase
 
 
     [HttpGet("categories")]
-    [Authorize(Roles = "معلم/ة,أخصائي/ة")]
+    [Authorize]
     public async Task<IActionResult> GetCategories(
     CancellationToken cancellationToken)
         {

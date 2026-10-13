@@ -95,6 +95,7 @@ public class SpecialistController : ControllerBase
         }
 
     [HttpPost("CreateReport")]
+    [Authorize(Roles = "أخصائي/ة")]
     public async Task<IActionResult> CreateReport(
         [FromBody] CreateReportRequest request,
         CancellationToken cancellationToken)
@@ -102,32 +103,39 @@ public class SpecialistController : ControllerBase
         var specialistIdString =
             User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (!Guid.TryParse(
-                specialistIdString,
-                out var specialistId))
+        if (!Guid.TryParse(specialistIdString, out var specialistId))
             {
             return Unauthorized(new
                 {
-                message = "المستخدم غير مصرح له."
+                message = "المستخدم غير مصادق عليه."
                 });
             }
 
-        var report =
-            await _reportRepository.CreateReportAsync(
+        try
+            {
+            var report = await _reportRepository.CreateReportAsync(
                 request,
                 specialistId,
                 cancellationToken);
 
-        if (report == null)
-            {
-            return BadRequest(new
+            if (report is null)
                 {
-                message =
-                    "لا يمكن إنشاء التقرير. تأكدي من وجود الطفل وأن الأخصائي معين لهذا الطفل."
+                return BadRequest(new
+                    {
+                    message = "لا يمكن إنشاء التقرير. تأكد من وجود الطفل وأن الأخصائي معين لهذا الطفل."
+                    });
+                }
+
+            return Ok(report);
+            }
+        catch (InvalidOperationException ex)
+            when (ex.Message == "يوجد تقرير لهذا الطفل بالفعل.")
+            {
+            return Conflict(new
+                {
+                message = ex.Message
                 });
             }
-
-        return Ok(report);
         }
 
 

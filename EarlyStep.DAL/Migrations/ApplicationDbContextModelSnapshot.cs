@@ -309,8 +309,8 @@ namespace EarlyStep.DAL.Migrations
                     b.Property<Guid>("QuestionId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("SelectedOptionId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("SelectedOptionIdsJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -537,15 +537,9 @@ namespace EarlyStep.DAL.Migrations
                     b.Property<Guid>("TrainingPlanActivityId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid?>("TrainingPlanActivityId1")
-                        .HasColumnType("uniqueidentifier");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("TrainingPlanActivityId1");
-
-                    b.HasIndex("TrainingPlanActivityId", "QuestionId")
-                        .IsUnique();
+                    b.HasIndex("TrainingPlanActivityId");
 
                     b.ToTable("TrainingPlanQuestionAnswers");
                 });
@@ -982,14 +976,10 @@ namespace EarlyStep.DAL.Migrations
             modelBuilder.Entity("EarlyStep.DAL.Model.TrainingPlanQuestionAnswer", b =>
                 {
                     b.HasOne("TrainingPlanActivity", "TrainingPlanActivity")
-                        .WithMany()
+                        .WithMany("QuestionAnswers")
                         .HasForeignKey("TrainingPlanActivityId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("TrainingPlanActivity", null)
-                        .WithMany("Answers")
-                        .HasForeignKey("TrainingPlanActivityId1");
 
                     b.Navigation("TrainingPlanActivity");
                 });
@@ -1190,7 +1180,7 @@ namespace EarlyStep.DAL.Migrations
 
             modelBuilder.Entity("TrainingPlanActivity", b =>
                 {
-                    b.Navigation("Answers");
+                    b.Navigation("QuestionAnswers");
                 });
 #pragma warning restore 612, 618
         }

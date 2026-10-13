@@ -16,6 +16,6 @@ public class TrainingPlanResponse
     public string? TeacherName { get; set; }
 
     public TrainingPlanStatus Status { get; set; }
-
+    public int Progress { get; set; }
     public List<TrainingPlanActivityResponse> Activities { get; set; } = [];
     }

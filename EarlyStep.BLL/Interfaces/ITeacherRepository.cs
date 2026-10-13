@@ -14,17 +14,17 @@ public interface ITeacherRepository
         GetChildrenAsync(
             Guid teacherId,
             CancellationToken cancellationToken = default);
+    Task<List<TrainingPlanFeedbackResponse>> GetChildFeedbacksAsync(
+      Guid currentUserId,
+      Guid childId,
+      bool isSpecialist,
+      CancellationToken cancellationToken = default);
 
-    Task<List<TrainingPlanFeedbackResponse>>
-        GetFeedbacksAsync(
-            Guid teacherId,
-            CancellationToken cancellationToken = default);
-
-    Task<TrainingPlanFeedbackResponse?>
-        GetFeedbackByIdAsync(
-            Guid teacherId,
-            Guid feedbackId,
-            CancellationToken cancellationToken = default);
+    Task<TrainingPlanFeedbackResponse?> GetFeedbackByIdAsync(
+        Guid currentUserId,
+        Guid feedbackId,
+        bool isSpecialist,
+        CancellationToken cancellationToken = default);
 
     Task<TrainingPlanFeedbackResponse>
         CreateFeedbackAsync(

@@ -20,7 +20,6 @@ public class TrainingPlanActivityResponse
 
     public DateTime AssignedAt { get; set; }
 
-    // النتيجة
     public int? Score { get; set; }
 
     public int? CorrectAnswers { get; set; }
