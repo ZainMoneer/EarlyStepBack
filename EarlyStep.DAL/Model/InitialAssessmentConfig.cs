@@ -12,4 +12,7 @@ public class InitialAssessmentConfig
 
     public ICollection<InitialAssessmentSelectedQuestion> SelectedQuestions { get; set; }
         = [];
+
+    public ICollection<InitialAssessmentSelectedGame> SelectedGames { get; set; }
+        = [];
 }

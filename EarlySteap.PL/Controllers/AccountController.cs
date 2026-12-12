@@ -31,8 +31,11 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register(
         [FromForm] RegisterRequests request)
+
+
         {
         var result = await _authRepository.RegisterAsync(request);
+
 
         if (result == null)
             return BadRequest("Registration failed.");

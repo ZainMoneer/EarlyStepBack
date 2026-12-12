@@ -15,10 +15,10 @@ public interface ISpecialistRepository
             Guid specialistId,
             CancellationToken cancellationToken = default);
 
-    Task<bool> AssignTeacherToChildAsync(
-        Guid specialistId,
-        AssignTeacherRequest request,
-        CancellationToken cancellationToken = default);
+    Task<bool> AssignOrChangeTeacherAsync(
+       Guid specialistId,
+       AssignTeacherRequest request,
+       CancellationToken cancellationToken = default);
 
     Task<List<TeacherResponse>>
         GetTeachersAsync(

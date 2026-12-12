@@ -23,6 +23,7 @@ public static class IdentitySeeder
             if (!await roleManager.RoleExistsAsync(roleName))
                 {
                 await roleManager.CreateAsync(
+                    // object
                     new ApplicationRole
                         {
                         Id = Guid.NewGuid(),
@@ -115,6 +116,8 @@ public static class IdentitySeeder
         string password,
         string role)
         {
+
+
         var existingUser = await userManager.FindByEmailAsync(email);
 
         if (existingUser != null)

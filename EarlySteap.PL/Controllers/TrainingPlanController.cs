@@ -262,6 +262,45 @@ public class TrainingPlanController : ControllerBase
                     "نوع النشاط غير صحيح. استخدم test أو game.")
                 };
         }
+    // إنهاء لعبة من الخطة: بتنحسب مرة وحدة وما بتنعاد
+    [HttpPost("children/{childId:guid}/activities/{planActivityId:guid}/complete-game")]
+    [Authorize(Roles = "ولي أمر")]
+    public async Task<IActionResult> CompleteGame(
+        Guid childId,
+        Guid planActivityId,
+        [FromBody] CompleteGameRequest? request,
+        CancellationToken cancellationToken)
+        {
+        var parentId = GetCurrentUserId();
+
+        if (parentId is null)
+            return Unauthorized(new { message = "المستخدم غير مصادق عليه." });
+
+        try
+            {
+            var success = await _trainingPlanRepository.CompleteGameAsync(
+                parentId.Value,
+                childId,
+                planActivityId,
+                request ?? new CompleteGameRequest(),
+                cancellationToken);
+
+            if (!success)
+                return NotFound(new { message = "اللعبة غير موجودة في الخطة التدريبية." });
+
+            return Ok(new { message = "تم حفظ نتيجة اللعبة." });
+            }
+        catch (ArgumentException ex)
+            {
+            return BadRequest(new { message = ex.Message });
+            }
+        catch (InvalidOperationException ex)
+            when (ex.Message == "تم إرسال نتيجة هذا النشاط مسبقًا.")
+            {
+            return Conflict(new { message = ex.Message });
+            }
+        }
+
     [HttpPost("children/{childId:guid}/activities/{planActivityId:guid}/submit")]
     [Authorize(Roles = "ولي أمر")]
     public async Task<IActionResult> SubmitActivityAnswers(

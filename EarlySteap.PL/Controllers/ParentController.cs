@@ -53,9 +53,9 @@ public class ParentController : ControllerBase
         if (userId is null)
             return Unauthorized();
 
-        if (request.Age < 2 || request.Age > 10)
+        if (request.Age < 4 || request.Age > 10)
             return BadRequest(
-                "عمر الطفل يجب أن يكون بين 2 و 10 سنوات.");
+                "عمر الطفل يجب أن يكون بين 4 و 10 سنوات.");
 
         var child = await _parentRepository.UpdateChildInfoAsync(
             id,
@@ -145,9 +145,9 @@ public class ParentController : ControllerBase
 
         if (!request.Gender.HasValue)
             return BadRequest("الجنس مطلوب.");
-        if (request.Age < 2 || request.Age > 10)
+        if (request.Age < 4 || request.Age > 10)
             return BadRequest(
-                "عمر الطفل يجب أن يكون بين 2 و 10 سنوات.");
+                "عمر الطفل يجب أن يكون بين 4 و 10 سنوات.");
 
         return null;
         }

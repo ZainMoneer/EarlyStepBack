@@ -39,38 +39,72 @@ public class SpecialistRepository : ISpecialistRepository
                 r => r.SpecialistId == specialistId,
                 cancellationToken);
 
+        // Per child: how many plan activities it has and how many are completed (cancelled plans
+        // are left out). One query; the three counts below are worked out from it.
+        var planProgress = await _context.Children
+            .AsNoTracking()
+            .Where(c => c.SpecialistId == specialistId)
+            .Select(c => new
+                {
+                Total = _context.TrainingPlanActivities.Count(a =>
+                    a.TrainingPlan.ChildId == c.Id &&
+                    a.TrainingPlan.Status != TrainingPlanStatus.Cancelled),
+                Completed = _context.TrainingPlanActivities.Count(a =>
+                    a.TrainingPlan.ChildId == c.Id &&
+                    a.TrainingPlan.Status != TrainingPlanStatus.Cancelled &&
+                    a.IsCompleted)
+                })
+            .ToListAsync(cancellationToken);
+
         return new SpecialistDashboardResponse
             {
             TotalChildren = totalChildren,
 
             TotalReports = totalReports,
 
+            ChildrenWithoutPlan = planProgress.Count(p => p.Total == 0),
+            ChildrenCompletedPlan = planProgress.Count(p => p.Total > 0 && p.Completed == p.Total),
+            ChildrenActivePlan = planProgress.Count(p => p.Total > 0 && p.Completed < p.Total),
             };
         }
+
     public async Task<List<SpecialistChildResponse>>
         GetChildrenAsync(
             Guid specialistId,
             CancellationToken cancellationToken = default)
         {
         return await _context.Children
-            .Include(c => c.Parent)
+            .AsNoTracking()
             .Where(c => c.SpecialistId == specialistId)
             .Select(c => new SpecialistChildResponse
                 {
                 Id = c.Id,
-
                 FullName = c.FullName,
-
                 ParentId = c.ParentId,
-
                 ParentName = c.Parent.FullName,
-
                 Age = c.Age,
+                Gender = c.Gender.ToString(),
 
-                Gender = c.Gender.ToString()
+                Progress = c.TrainingPlans
+                    .SelectMany(tp => tp.Activities)
+                    .Where(tpa => !tpa.Activity.IsDeleted)
+                    .Count() == 0
+                    ? 0
+                    : (int)Math.Floor(
+                        c.TrainingPlans
+                            .SelectMany(tp => tp.Activities)
+                            .Count(tpa =>
+                                !tpa.Activity.IsDeleted &&
+                                tpa.IsCompleted) * 100.0
+                        /
+                        c.TrainingPlans
+                            .SelectMany(tp => tp.Activities)
+                            .Count(tpa => !tpa.Activity.IsDeleted)
+                        + 0.5)
                 })
             .ToListAsync(cancellationToken);
         }
+
     public async Task<List<TeacherResponse>>
     GetTeachersAsync(
         CancellationToken cancellationToken = default)
@@ -88,39 +122,43 @@ public class SpecialistRepository : ISpecialistRepository
             .ToList();
         }
 
-    public async Task<bool> AssignTeacherToChildAsync(
-        Guid specialistId,
-        AssignTeacherRequest request,
-        CancellationToken cancellationToken = default)
+    public async Task<bool> AssignOrChangeTeacherAsync(
+     Guid specialistId,
+     AssignTeacherRequest request,
+     CancellationToken cancellationToken = default)
         {
-        // التأكد أن المعلم موجود
-        var teacher = await _context.Users
-            .FirstOrDefaultAsync(
-                u => u.Id == request.TeacherId,
-                cancellationToken);
+        // التأكد من وجود المعلم
+        var teacher = await _userManager.FindByIdAsync(
+            request.TeacherId.ToString());
 
-        if (teacher == null)
+        if (teacher == null || !teacher.IsActive)
             return false;
 
-        // التأكد أن هناك أطفال
-        if (request.ChildIds == null || !request.ChildIds.Any())
+        // التأكد أن المستخدم معلم
+        if (!await _userManager.IsInRoleAsync(teacher, "معلم/ة"))
             return false;
 
-        // جلب الأطفال التابعين لهذا الأخصائي فقط
+        // التأكد من وجود أطفال
+        if (request.ChildIds == null ||
+            !request.ChildIds.Any())
+            return false;
+
+        var childIds = request.ChildIds.Distinct().ToList();
+
+        // جلب الأطفال التابعين للأخصائي
         var children = await _context.Children
             .Where(c =>
-                request.ChildIds.Contains(c.Id) &&
+                childIds.Contains(c.Id) &&
                 c.SpecialistId == specialistId)
             .ToListAsync(cancellationToken);
 
-        // إذا لم نجد كل الأطفال المطلوبة
-        if (children.Count != request.ChildIds.Count)
+        if (children.Count != childIds.Count)
             return false;
 
-        // تعيين المعلم لجميع الأطفال
+        // تعيين أو تغيير المعلم
         foreach (var child in children)
             {
-            child.TeacherId = request.TeacherId;
+            child.TeacherId = teacher.Id;
             }
 
         await _context.SaveChangesAsync(cancellationToken);

@@ -27,4 +27,9 @@ public class TrainingActivityResultResponse
     public DateTime? CompletedAt { get; set; }
 
     public List<TrainingQuestionResultResponse> Questions { get; set; } = new();
+
+    // للألعاب: مدة اللعب وجولات اللعبة كما حُفظت
+    public int? DurationSeconds { get; set; }
+
+    public List<GameRoundAnswerDto> GameAnswers { get; set; } = new();
     }

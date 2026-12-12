@@ -49,6 +49,14 @@ public interface ITrainingPlanRepository
         Guid childId,
         Guid activityId,
         CancellationToken cancellationToken = default);
+    // إنهاء لعبة من الخطة (مرة وحدة بس)
+    Task<bool> CompleteGameAsync(
+        Guid parentId,
+        Guid childId,
+        Guid planActivityId,
+        CompleteGameRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<bool> SubmitActivityAnswersAsync(
         Guid childId,
         Guid planActivityId,

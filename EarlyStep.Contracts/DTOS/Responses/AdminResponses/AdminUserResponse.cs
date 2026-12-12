@@ -13,4 +13,7 @@ public class AdminUserResponse
     public bool EmailConfirmed { get; set; }
 
     public int ChildrenCount { get; set; }
+
+    // When the account was registered (UTC); lets the Admin dashboard show the newest accounts.
+    public DateTime CreatedAt { get; set; }
 }

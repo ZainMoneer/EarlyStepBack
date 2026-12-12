@@ -23,5 +23,9 @@ public class TrainingPlanActivity
     public bool IsCompleted { get; set; } = false;
     public DateTime? CompletedAt { get; set; }
 
+    // لعبة الخطة: مدة اللعب بالثواني وجولاتها (JSON من GameRoundAnswerDto)
+    public int? DurationSeconds { get; set; }
+    public string? GameAnswersJson { get; set; }
+
     public ICollection<TrainingPlanQuestionAnswer> QuestionAnswers { get; set; } = new List<TrainingPlanQuestionAnswer>();
     }

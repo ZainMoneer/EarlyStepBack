@@ -299,6 +299,221 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
         }
 
 
+    // ==========================================
+    // Games: ألعاب جاهزة (مكتوبة في كود الواجهة)
+    // ==========================================
+
+    private const int MaxGameSlugLength = 100;
+
+    private static readonly System.Text.RegularExpressions.Regex GameSlugPattern =
+        new("^[a-z0-9]+(-[a-z0-9]+)*$");
+
+    private static bool IsValidGameSlug(string? slug) =>
+        !string.IsNullOrWhiteSpace(slug) &&
+        slug.Length <= MaxGameSlugLength &&
+        GameSlugPattern.IsMatch(slug);
+
+    public async Task<InitialAssessmentGamesResponse>
+        GetInitialAssessmentGamesAsync(
+            CancellationToken cancellationToken = default)
+        {
+        var games = await _context.InitialAssessmentSelectedGames
+            .AsNoTracking()
+            .Where(g =>
+                !g.InitialAssessmentConfig.IsDeleted &&
+                !g.InitialAssessmentConfig.Category.IsDeleted &&
+                g.InitialAssessmentConfig.Category.IsInInitialAssessment)
+            .OrderBy(g => g.InitialAssessmentConfig.Category.InitialAssessmentOrder)
+            .ThenBy(g => g.Order)
+            .Select(g => new InitialAssessmentGameResponse
+                {
+                CategoryId = g.InitialAssessmentConfig.CategoryId,
+                GameSlug = g.GameSlug,
+                Order = g.Order
+                })
+            .ToListAsync(cancellationToken);
+
+        return new InitialAssessmentGamesResponse
+            {
+            Games = games
+            };
+        }
+
+    public async Task<bool> AddGamesToInitialAssessmentAsync(
+        AddInitialAssessmentGamesRequest request,
+        CancellationToken cancellationToken = default)
+        {
+        if (request is null ||
+            request.CategoryId == Guid.Empty ||
+            request.GameSlugs is null ||
+            request.GameSlugs.Count == 0)
+            return false;
+
+        var slugs = request.GameSlugs
+            .Select(slug => slug?.Trim().ToLowerInvariant())
+            .Distinct()
+            .ToList();
+
+        if (slugs.Any(slug => !IsValidGameSlug(slug)))
+            return false;
+
+        // التصنيف لازم يكون مضاف للتقييم الأولي
+        var config = await _context.InitialAssessmentConfigs
+            .Include(c => c.SelectedGames)
+            .FirstOrDefaultAsync(
+                c =>
+                    c.CategoryId == request.CategoryId &&
+                    !c.IsDeleted &&
+                    !c.Category.IsDeleted &&
+                    c.Category.IsInInitialAssessment,
+                cancellationToken);
+
+        if (config is null)
+            return false;
+
+        var order = config.SelectedGames
+            .Select(g => g.Order)
+            .DefaultIfEmpty(0)
+            .Max() + 1;
+
+        foreach (var slug in slugs)
+            {
+            if (config.SelectedGames.Any(g => g.GameSlug == slug))
+                continue;
+
+            _context.InitialAssessmentSelectedGames.Add(
+                new InitialAssessmentSelectedGame
+                    {
+                    Id = Guid.NewGuid(),
+                    InitialAssessmentConfigId = config.Id,
+                    GameSlug = slug!,
+                    Order = order++
+                    });
+            }
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return true;
+        }
+
+    public async Task<bool> RemoveGameFromInitialAssessmentAsync(
+        Guid categoryId,
+        string gameSlug,
+        CancellationToken cancellationToken = default)
+        {
+        var slug = gameSlug?.Trim().ToLowerInvariant();
+
+        if (!IsValidGameSlug(slug))
+            return false;
+
+        var game = await _context.InitialAssessmentSelectedGames
+            .FirstOrDefaultAsync(
+                g =>
+                    g.GameSlug == slug &&
+                    g.InitialAssessmentConfig.CategoryId == categoryId &&
+                    !g.InitialAssessmentConfig.IsDeleted,
+                cancellationToken);
+
+        if (game is null)
+            return false;
+
+        _context.InitialAssessmentSelectedGames.Remove(game);
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return true;
+        }
+
+    public async Task<SubmitGameResultResponse>
+        SubmitInitialAssessmentGameResultAsync(
+            Guid assessmentId,
+            string gameSlug,
+            SubmitInitialAssessmentGameResultRequest request,
+            CancellationToken cancellationToken = default)
+        {
+        var slug = gameSlug?.Trim().ToLowerInvariant();
+
+        if (request is null || !IsValidGameSlug(slug))
+            throw new ArgumentException("Valid game slug is required.");
+
+        if (double.IsNaN(request.Score) ||
+            request.Score < 0 ||
+            request.Score > 100)
+            throw new ArgumentException("Score must be between 0 and 100.");
+
+        if (request.CorrectCount < 0 ||
+            request.TotalCount < 0 ||
+            request.DurationSeconds < 0 ||
+            (request.CorrectCount.HasValue &&
+             request.TotalCount.HasValue &&
+             request.CorrectCount > request.TotalCount))
+            throw new ArgumentException("Invalid game counts.");
+
+        var answers = request.Answers ?? new List<AssessmentGameAnswerDto>();
+        if (answers.Count > 200 ||
+            answers.Any(a =>
+                a is null ||
+                string.IsNullOrWhiteSpace(a.Prompt) ||
+                a.Prompt.Length > 500 ||
+                a.ChildAnswer?.Length > 500 ||
+                a.CorrectAnswer?.Length > 500))
+            throw new ArgumentException("Invalid answers.");
+
+        var assessmentExists = await _context.InitialAssessments
+            .AnyAsync(a => a.Id == assessmentId, cancellationToken);
+
+        if (!assessmentExists)
+            throw new KeyNotFoundException(
+                $"Assessment not found: {assessmentId}");
+
+        // اللعبة لازم تكون من ألعاب هذه المحاولة
+        var gameResult = await _context.InitialAssessmentGameResults
+            .FirstOrDefaultAsync(
+                r =>
+                    r.InitialAssessmentId == assessmentId &&
+                    r.CategoryId == request.CategoryId &&
+                    r.GameSlug == slug,
+                cancellationToken);
+
+        if (gameResult is null)
+            throw new ArgumentException(
+                "Game does not belong to this assessment.");
+
+        if (gameResult.Score.HasValue)
+            throw new InvalidOperationException(
+                "This game has already been played.");
+
+        gameResult.Score = Math.Round(request.Score, 2);
+        gameResult.CorrectCount = request.CorrectCount;
+        gameResult.TotalCount = request.TotalCount;
+        gameResult.DurationSeconds = request.DurationSeconds;
+        gameResult.AnswersJson = answers.Count == 0
+            ? null
+            : JsonSerializer.Serialize(answers.Select(a => new AssessmentGameAnswerDto
+                {
+                Prompt = a.Prompt.Trim(),
+                ChildAnswer = a.ChildAnswer?.Trim(),
+                CorrectAnswer = a.CorrectAnswer?.Trim(),
+                IsCorrect = a.IsCorrect
+                }));
+        gameResult.CompletedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return new SubmitGameResultResponse
+            {
+            CategoryId = gameResult.CategoryId,
+            GameSlug = gameResult.GameSlug,
+            Score = gameResult.Score.Value
+            };
+        }
+
+    public Task<bool> HasInitialAssessmentAsync(
+        Guid childId,
+        CancellationToken cancellationToken = default) =>
+        _context.InitialAssessments
+            .AnyAsync(a => a.ChildId == childId, cancellationToken);
+
     public async Task<InitialAssessmentStartResponse?>
         StartInitialAssessmentAsync(
             Guid childId,
@@ -335,6 +550,8 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
                 .ThenInclude(q => q.Question)
                     .ThenInclude(q => q.Options)
+
+            .Include(c => c.SelectedGames)
 
             .Where(c =>
                 !c.IsDeleted &&
@@ -403,14 +620,26 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
                                                 })
                                         .ToList()
                                 })
+                        .ToList(),
+
+                    Games = config.SelectedGames
+                        .OrderBy(g => g.Order)
+                        .Select(g => new InitialAssessmentGameResponse
+                            {
+                            CategoryId = config.CategoryId,
+                            GameSlug = g.GameSlug,
+                            Order = g.Order
+                            })
                         .ToList()
                     })
             .OrderBy(c => c.Order)
             .ToList();
 
 
-        // 6. إذا التصنيفات موجودة لكن ما فيها أسئلة
-        if (categories.All(c => c.Questions.Count == 0))
+        // 6. إذا التصنيفات موجودة لكن ما فيها أسئلة ولا ألعاب
+        if (categories.All(c =>
+                c.Questions.Count == 0 &&
+                c.Games.Count == 0))
             return null;
 
 
@@ -448,6 +677,25 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
                         IsCorrect = null,
 
+                        });
+                }
+            }
+
+
+        // 8.5 نثبت ألعاب هذه المحاولة (النتيجة فاضية لحد ما الطفل يلعب)
+        foreach (var config in configs)
+            {
+            foreach (var game in config.SelectedGames)
+                {
+                assessment.GameResults.Add(
+                    new InitialAssessmentGameResult
+                        {
+                        Id = Guid.NewGuid(),
+                        InitialAssessmentId = assessment.Id,
+                        CategoryId = config.CategoryId,
+                        GameSlug = game.GameSlug,
+                        Order = game.Order,
+                        Score = null
                         });
                 }
             }
@@ -780,57 +1028,58 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
             .ToListAsync(cancellationToken);
 
 
-        // 3. نتأكد أن كل الأسئلة انجاوبت
-        if (results.Count == 0 ||
-            results.Any(r => r.IsCorrect == null))
+        var gameResults = await _context.InitialAssessmentGameResults
+            .Where(r =>
+                r.InitialAssessmentId == assessmentId)
+            .ToListAsync(cancellationToken);
+
+
+        // 3. نتأكد أن كل الأسئلة انجاوبت وكل الألعاب انلعبت
+        if (results.Count + gameResults.Count == 0 ||
+            results.Any(r => r.IsCorrect == null) ||
+            gameResults.Any(r => r.Score == null))
             {
             return null;
             }
 
 
-        // 4. نحسب عدد الأسئلة الصحيحة
-        var correctAnswers = results
-            .Count(r => r.IsCorrect == true);
-
-
-        // 5. العدد الكلي للأسئلة
-        var totalQuestions = results.Count;
-
-
-        // 6. النتيجة الكلية كنسبة مئوية
-        var overallScore =
-            (double)correctAnswers /
-            totalQuestions * 100;
+        // 4-6. النتيجة الكلية = معدل كل العناصر:
+        //      السؤال الصحيح 100 والخاطئ 0، واللعبة بنتيجتها (0-100)
+        var overallScore = AverageScore(results, gameResults);
 
 
         // 7. نحسب نتيجة كل Category
-        var categories = results
-            .GroupBy(r => new
-                {
-                r.Question.Activity.CategoryId,
-                CategoryName =
-                    r.Question.Activity.Category.Name
-                })
-            .Select(group =>
+        var categoryNames = await CategoryNamesAsync(
+            results, gameResults, cancellationToken);
+
+        var categories = CategoryIdsInOrder(results, gameResults)
+            .Select(categoryId =>
             {
-                var categoryTotal =
-                    group.Count();
+                var categoryQuestions = results
+                    .Where(r => r.Question.Activity.CategoryId == categoryId)
+                    .ToList();
 
-                var categoryCorrect =
-                    group.Count(r =>
-                        r.IsCorrect == true);
-
-                var percentage =
-                    (double)categoryCorrect /
-                    categoryTotal * 100;
+                var categoryGames = gameResults
+                    .Where(r => r.CategoryId == categoryId)
+                    .ToList();
 
                 return new CategoryResultDto
                     {
-                    CategoryName =
-                        group.Key.CategoryName,
+                    CategoryId = categoryId,
 
-                    Percentage =
-                        (int)Math.Round(percentage)
+                    CategoryName =
+                        categoryNames.GetValueOrDefault(categoryId, ""),
+
+                    Percentage = (int)Math.Round(
+                        AverageScore(categoryQuestions, categoryGames),
+                        MidpointRounding.AwayFromZero),
+
+                    TotalQuestions = categoryQuestions.Count,
+
+                    CorrectAnswers = categoryQuestions
+                        .Count(r => r.IsCorrect == true),
+
+                    Games = ToGameDtos(categoryGames)
                     };
             })
             .ToList();
@@ -861,12 +1110,34 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
             Categories = categories
             };
         }
-
     public async Task<InitialAssessmentResultResponse?>
         GetInitialAssessmentResultAsync(
             Guid childId,
+            Guid currentUserId,
+            string currentUserRole,
             CancellationToken cancellationToken = default)
         {
+        var hasAccess = currentUserRole switch
+            {
+                "Admin" => await _context.Children
+                    .AnyAsync(c =>
+                        c.Id == childId,
+                        cancellationToken),
+
+                "أخصائي/ة" => await _context.Children
+                    .AnyAsync(c =>
+                        c.Id == childId &&
+                        c.SpecialistId == currentUserId,
+                        cancellationToken),
+
+                _ => false
+                };
+
+        if (!hasAccess)
+            {
+            throw new UnauthorizedAccessException(
+                "You are not authorized to view this assessment result.");
+            }
         // 1. Get assessment
         var assessment = await _context.InitialAssessments
             .AsNoTracking()
@@ -891,27 +1162,40 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
                 r.InitialAssessmentId == assessment.Id)
             .ToListAsync(cancellationToken);
 
+        var gameResults = await _context.InitialAssessmentGameResults
+            .AsNoTracking()
+            .Where(r =>
+                r.InitialAssessmentId == assessment.Id)
+            .ToListAsync(cancellationToken);
+
         // 3. Don't return incomplete assessments
-        if (results.Count == 0 ||
-            results.Any(r => r.IsCorrect == null))
+        if (results.Count + gameResults.Count == 0 ||
+            results.Any(r => r.IsCorrect == null) ||
+            gameResults.Any(r => r.Score == null))
             {
             return null;
             }
 
-        // 4. Group by category
-        var categories = results
-            .GroupBy(r => new
-                {
-                r.Question.Activity.CategoryId,
-                CategoryName = r.Question.Activity.Category.Name
-                })
-            .Select(group =>
+        var categoryNames = await CategoryNamesAsync(
+            results, gameResults, cancellationToken);
+
+        // 4. Group by category (questions and games)
+        var categories = CategoryIdsInOrder(results, gameResults)
+            .Select(categoryId =>
             {
-                var total = group.Count();
+                var group = results
+                    .Where(r => r.Question.Activity.CategoryId == categoryId)
+                    .ToList();
+
+                var categoryGames = gameResults
+                    .Where(r => r.CategoryId == categoryId)
+                    .ToList();
+
+                var total = group.Count;
                 var correct = group.Count(r => r.IsCorrect == true);
 
                 var percentage = (int)Math.Round(
-                    correct * 100.0 / total,
+                    AverageScore(group, categoryGames),
                     MidpointRounding.AwayFromZero);
 
                 var questionDetails = group
@@ -978,12 +1262,14 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
 
                 return new CategoryResultDto
                     {
-                    CategoryId = group.Key.CategoryId,
-                    CategoryName = group.Key.CategoryName,
+                    CategoryId = categoryId,
+                    CategoryName =
+                        categoryNames.GetValueOrDefault(categoryId, ""),
                     Percentage = percentage,
                     TotalQuestions = total,
                     CorrectAnswers = correct,
-                    Questions = questionDetails
+                    Questions = questionDetails,
+                    Games = ToGameDtos(categoryGames)
                     };
             })
             .OrderBy(c => c.Percentage)
@@ -1005,4 +1291,77 @@ public class InitialAssessmentRepository : IInitialAssessmentRepository
             };
         }
 
-    }
+    
+    // ==========================================
+    // Helpers: نتيجة تجمع الأسئلة والألعاب
+    // ==========================================
+
+    // السؤال الصحيح = 100، الخاطئ = 0، اللعبة = نتيجتها (0-100)
+    private static double AverageScore(
+        IReadOnlyCollection<InitialAssessmentQuestionResult> questions,
+        IReadOnlyCollection<InitialAssessmentGameResult> games)
+        {
+        var count = questions.Count + games.Count;
+
+        if (count == 0)
+            return 0;
+
+        var sum =
+            questions.Count(r => r.IsCorrect == true) * 100.0 +
+            games.Sum(r => r.Score ?? 0);
+
+        return sum / count;
+        }
+
+    private static List<Guid> CategoryIdsInOrder(
+        IEnumerable<InitialAssessmentQuestionResult> questions,
+        IEnumerable<InitialAssessmentGameResult> games) =>
+        questions
+            .Select(r => r.Question.Activity.CategoryId)
+            .Concat(games.OrderBy(g => g.Order).Select(g => g.CategoryId))
+            .Distinct()
+            .ToList();
+
+    private async Task<Dictionary<Guid, string>> CategoryNamesAsync(
+        IEnumerable<InitialAssessmentQuestionResult> questions,
+        IEnumerable<InitialAssessmentGameResult> games,
+        CancellationToken cancellationToken)
+        {
+        var ids = CategoryIdsInOrder(questions, games);
+
+        return await _context.Categories
+            .AsNoTracking()
+            .Where(c => ids.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        }
+
+    private static List<AssessmentGameResultDto> ToGameDtos(
+        IEnumerable<InitialAssessmentGameResult> games) =>
+        games
+            .OrderBy(g => g.Order)
+            .Select(g => new AssessmentGameResultDto
+                {
+                GameSlug = g.GameSlug,
+                Score = g.Score ?? 0,
+                CorrectCount = g.CorrectCount,
+                TotalCount = g.TotalCount,
+                DurationSeconds = g.DurationSeconds,
+                Answers = ReadAnswers(g.AnswersJson)
+                })
+            .ToList();
+
+    private static List<AssessmentGameAnswerDto> ReadAnswers(string? json)
+        {
+        if (string.IsNullOrWhiteSpace(json))
+            return new List<AssessmentGameAnswerDto>();
+        try
+            {
+            return JsonSerializer.Deserialize<List<AssessmentGameAnswerDto>>(json)
+                ?? new List<AssessmentGameAnswerDto>();
+            }
+        catch (JsonException)
+            {
+            return new List<AssessmentGameAnswerDto>();
+            }
+        }
+}

@@ -276,14 +276,6 @@ public class ChatRepository : IChatRepository
                     break;
                     }
 
-            case Roles.Admin:
-            case Roles.SuperAdmin:
-                // ??????: ?? ???????? (???? ?????? ??????)
-                allowedIds = _context.UserRoles
-                    .Join(_context.Roles, ur => ur.RoleId, r => r.Id, (ur, r) => new { ur.UserId, r.Name })
-                    .Where(x => x.Name != Roles.Parent)
-                    .Select(x => x.UserId);
-                break;
 
             default:
                 return new List<ChatUserResponse>();

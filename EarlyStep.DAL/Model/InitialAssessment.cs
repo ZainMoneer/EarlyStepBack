@@ -11,4 +11,6 @@ public class InitialAssessment
     public double OverallScore { get; set; }
 
     public ICollection<InitialAssessmentQuestionResult> QuestionResults { get; set; } = [];
+
+    public ICollection<InitialAssessmentGameResult> GameResults { get; set; } = [];
 }

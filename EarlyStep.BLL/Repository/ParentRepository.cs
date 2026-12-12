@@ -1,5 +1,4 @@
 using EarlyStep.BLL.Interfaces;
-using EarlyStep.BLL.Utility;
 using EarlyStep.Contracts.DTOS.Requests.ChildRequests;
 using EarlyStep.Contracts.DTOS.Responses.ChildResponses;
 using EarlyStep.DAL.Data;
@@ -9,41 +8,41 @@ using Microsoft.EntityFrameworkCore;
 namespace EarlyStep.BLL.Repository;
 
 public class ParentRepository : IParentRepository
-{
+    {
     private readonly ApplicationDbContext _context;
 
     public ParentRepository(ApplicationDbContext context)
-    {
+        {
         _context = context;
-    }
+        }
 
 
     public async Task<ChildResponse> CreateChildAsync(
         Guid parentId,
         CreateChildRequest request,
         CancellationToken cancellationToken = default)
-    {
-        var child = new Child
         {
+        var child = new Child
+            {
             Id = Guid.NewGuid(),
             FullName = request.FullName,
             Age = request.Age,
             Gender = request.Gender!.Value,
             ParentId = parentId
-        };
+            };
 
         _context.Children.Add(child);
 
         await _context.SaveChangesAsync(cancellationToken);
 
         return ToResponse(child);
-    }
+        }
 
 
     public async Task<List<ChildResponse>> GetMyChildrenAsync(
         Guid parentId,
         CancellationToken cancellationToken = default)
-    {
+        {
         var children = await _context.Children
             .AsNoTracking()
             .Where(c => c.ParentId == parentId)
@@ -53,7 +52,7 @@ public class ParentRepository : IParentRepository
         return children
       .Select(child => ToResponse(child))
       .ToList();
-    }
+        }
 
 
     public async Task<ChildResponse?> UpdateChildInfoAsync(
@@ -61,7 +60,7 @@ public class ParentRepository : IParentRepository
         Guid parentId,
         UpdateChildRequest request,
         CancellationToken cancellationToken = default)
-    {
+        {
         var child = await _context.Children
             .FirstOrDefaultAsync(
                 c => c.Id == childId,
@@ -82,14 +81,14 @@ public class ParentRepository : IParentRepository
         await _context.SaveChangesAsync(cancellationToken);
 
         return ToResponse(child);
-    }
+        }
 
 
     public async Task<bool> DeleteChildAsync(
         Guid childId,
         Guid parentId,
         CancellationToken cancellationToken = default)
-    {
+        {
         var child = await _context.Children
             .FirstOrDefaultAsync(
                 c => c.Id == childId,
@@ -103,7 +102,7 @@ public class ParentRepository : IParentRepository
         await _context.SaveChangesAsync(cancellationToken);
 
         return true;
-    }
+        }
 
     // هون لما نضعط على طفل برجع كل بياناته
 
@@ -111,9 +110,11 @@ public class ParentRepository : IParentRepository
         Guid childId,
         Guid parentId,
         CancellationToken cancellationToken = default)
-    {
+        {
         var child = await _context.Children
             .AsNoTracking()
+            .Include(c => c.Specialist)
+            .Include(c => c.Teacher)
             .FirstOrDefaultAsync(
                 c => c.Id == childId &&
                      c.ParentId == parentId,
@@ -143,7 +144,7 @@ public class ParentRepository : IParentRepository
 
 
         return new ChildDetailsResponse
-        {
+            {
             Id = child.Id,
             FullName = child.FullName,
             Age = child.Age,
@@ -152,20 +153,23 @@ public class ParentRepository : IParentRepository
             GamesCount = gamesCount,
             TestsCount = testsCount,
 
-            ReportsCount = reportsCount
-        };
-    }
+            ReportsCount = reportsCount,
+
+            SpecialistName = child.Specialist?.FullName,
+            TeacherName = child.Teacher?.FullName
+            };
+        }
 
     private static ChildResponse ToResponse(Child child)
-    {
-        return new ChildResponse
         {
+        return new ChildResponse
+            {
             Id = child.Id,
             FullName = child.FullName,
             Age = child.Age,
             Gender = child.Gender,
             ParentId = child.ParentId
-        };
-    }
+            };
+        }
 
-}
+    }

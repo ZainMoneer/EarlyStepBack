@@ -11,4 +11,6 @@ public class CategoryResultDto
     public int CorrectAnswers { get; set; }
 
     public List<AssessmentQuestionDetailDto> Questions { get; set; } = new();
+
+    public List<AssessmentGameResultDto> Games { get; set; } = new();
     }

@@ -42,7 +42,7 @@ public class AuthRepository : IAuthRepository
             return null;
 
         var exists = await _userManager.FindByEmailAsync(register.Email);
-
+        //اذا البريد مسجل من قبل
         if (exists != null)
             return null;
 
@@ -188,7 +188,7 @@ public class AuthRepository : IAuthRepository
         var resetCode = new PasswordResetCode
             {
             Code = code,
-            ExpirationCode = DateTime.Now.AddMinutes(15),
+            ExpirationCode = DateTime.UtcNow.AddMinutes(15),
             UserId = user.Id
             };
         _dbContext.passwordRestCodes.Add(resetCode);

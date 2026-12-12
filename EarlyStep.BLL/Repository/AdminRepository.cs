@@ -39,7 +39,9 @@ public class AdminRepository : IAdminRepository
                 cancellationToken);
 
         var totalCategories = await _context.Categories
-            .CountAsync(cancellationToken);
+              .CountAsync(
+                x => !x.IsDeleted,
+                cancellationToken);
         var totalChildreen = await _context.Children.CountAsync(cancellationToken);
 
         return new AdminDashboardResponse
@@ -76,8 +78,10 @@ public class AdminRepository : IAdminRepository
             .ToHashSet();
 
 
+        // Newest accounts first (the Admin dashboard shows the latest registrations).
         var users = await _userManager.Users
             .Where(x => allowedUserIds.Contains(x.Id))
+            .OrderByDescending(x => x.CreatedAt)
             .ToListAsync(cancellationToken);
 
 
@@ -101,16 +105,19 @@ public class AdminRepository : IAdminRepository
             }
 
 
-            // Search By Name Only
+            // Search by name or email
 
             if (!string.IsNullOrWhiteSpace(request.Search))
             {
                 var search = request.Search.Trim();
 
-                if (string.IsNullOrWhiteSpace(user.FullName) ||
-                    !user.FullName.Contains(
-                        search,
-                        StringComparison.OrdinalIgnoreCase))
+                var nameMatches = !string.IsNullOrWhiteSpace(user.FullName) &&
+                    user.FullName.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+                var emailMatches = !string.IsNullOrWhiteSpace(user.Email) &&
+                    user.Email.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+                if (!nameMatches && !emailMatches)
                 {
                     continue;
                 }
@@ -164,7 +171,9 @@ public class AdminRepository : IAdminRepository
 
                 EmailConfirmed = user.EmailConfirmed,
 
-                ChildrenCount = childrenCount
+                ChildrenCount = childrenCount,
+
+                CreatedAt = user.CreatedAt
             });
         }
 
@@ -399,21 +408,28 @@ public class AdminRepository : IAdminRepository
         };
     }
 
+
     public async Task<List<CategoryResponse>> GetAllCategoriesAsync(
         CancellationToken cancellationToken = default)
-    {
+        {
         return await _context.Categories
+            .AsNoTracking()
             .Where(c => !c.IsDeleted)
             .OrderBy(c => c.Name)
             .Select(c => new CategoryResponse
-            {
+                {
                 Id = c.Id,
                 Name = c.Name,
                 IsDeleted = c.IsDeleted,
                 IsInInitialAssessment = c.IsInInitialAssessment,
-            })
+
+                ActivityCount = _context.Activities.Count(a =>
+                    a.CategoryId == c.Id &&
+                    !a.IsDeleted)
+                })
             .ToListAsync(cancellationToken);
-    }
+        }
+
     public async Task<CategoryResponse> CreateCategoryAsync(CreateCategoryRequest request, CancellationToken cancellationToken = default)
     {
         var category = new Category

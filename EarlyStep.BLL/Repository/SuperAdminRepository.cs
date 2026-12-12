@@ -134,7 +134,9 @@ public class SuperAdminRepository : ISuperAdminRepository
 
                 Role = roles.FirstOrDefault() ?? "",
 
-                EmailConfirmed = user.EmailConfirmed
+                EmailConfirmed = user.EmailConfirmed,
+
+                isActive = user.IsActive
                 });
             }
 
@@ -180,7 +182,6 @@ public class SuperAdminRepository : ISuperAdminRepository
                 Gender = x.Gender.ToString(),
 
                 ParentId = x.ParentId,
-
                 ParentName = x.Parent != null
                     ? x.Parent.UserName!
                     : ""
@@ -224,13 +225,15 @@ public class SuperAdminRepository : ISuperAdminRepository
                 "Email is already registered.");
             }
 
-        // 4. Create user
         var user = new ApplicationUser
             {
             Id = Guid.NewGuid(),
             FullName = fullName,
             Email = email,
             UserName = email,
+
+            EmailConfirmed = true,
+
             IsActive = true,
             CreatedAt = DateTime.UtcNow
             };
@@ -463,7 +466,6 @@ public class SuperAdminRepository : ISuperAdminRepository
         var allowedRoles = new HashSet<string>(
             StringComparer.Ordinal)
     {
-        "ولي أمر",
         "معلم/ة",
         "أخصائي/ة",
         "Admin"

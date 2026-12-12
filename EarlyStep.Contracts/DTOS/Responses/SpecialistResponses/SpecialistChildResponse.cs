@@ -12,5 +12,5 @@ public class SpecialistChildResponse
 
     public string Gender { get; set; }
 
-    public int ProgressPercentage { get; set; }
-}
+    public int Progress { get; set; }
+    }

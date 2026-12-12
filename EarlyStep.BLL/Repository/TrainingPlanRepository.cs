@@ -83,6 +83,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
                     Title = x.Activity.Title,
                     Description = x.Activity.Description,
                     IconUrl = x.Activity.IconUrl,
+                    Slug = x.Activity.Slug,
                     Type = x.Activity.Type,
 
                     Order = x.Order,
@@ -151,6 +152,8 @@ public class TrainingPlanRepository : ITrainingPlanRepository
 
                 QuestionCount = x.QuestionCount,
 
+                Slug = x.Slug,
+
                 IsAssigned = assignedActivityIds.Contains(x.Id)
                 })
             .ToListAsync(cancellationToken);
@@ -158,6 +161,78 @@ public class TrainingPlanRepository : ITrainingPlanRepository
         return activities;
         }
 
+
+    private static readonly System.Text.RegularExpressions.Regex GameSlugPattern =
+        new("^[a-z0-9]+(-[a-z0-9]+)*$");
+
+    // نشاط اللعبة لقالب جاهز: الموجود بنفس الـ Slug، أو نشاط جديد بتصنيف بنفس الاسم
+    private async Task<Guid?> EnsureGameTemplateActivityAsync(
+        Guid specialistId,
+        AssignActivityToChildRequest request,
+        CancellationToken cancellationToken)
+        {
+        var slug = request.GameSlug!.Trim();
+        var title = request.GameTitle?.Trim() ?? string.Empty;
+        var categoryName = request.CategoryName?.Trim() ?? string.Empty;
+        var description = request.GameDescription?.Trim();
+
+        if (slug.Length > 100 ||
+            !GameSlugPattern.IsMatch(slug) ||
+            title.Length == 0 ||
+            title.Length > 200 ||
+            categoryName.Length == 0 ||
+            categoryName.Length > 100 ||
+            (description is not null && description.Length > 1000))
+            return null;
+
+        // الـ Slug فريد بكل الجدول (حتى المحذوف)
+        var existing = await _context.Activities
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Slug == slug, cancellationToken);
+
+        if (existing is not null)
+            {
+            if (existing.IsDeleted || existing.Type != ActivityType.ألعاب)
+                return null;
+
+            return existing.Id;
+            }
+
+        var category = await _context.Categories
+            .FirstOrDefaultAsync(
+                x => x.Name == categoryName && !x.IsDeleted,
+                cancellationToken);
+
+        if (category is null)
+            {
+            category = new Category
+                {
+                Id = Guid.NewGuid(),
+                Name = categoryName
+                };
+
+            _context.Categories.Add(category);
+            }
+
+        var activity = new Activity
+            {
+            Id = Guid.NewGuid(),
+            Title = title,
+            Description = string.IsNullOrEmpty(description) ? null : description,
+            Slug = slug,
+            Type = ActivityType.ألعاب,
+            CategoryId = category.Id,
+            QuestionCount = 0,
+            CreatedById = specialistId,
+            IsDeleted = false
+            };
+
+        _context.Activities.Add(activity);
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return activity.Id;
+        }
 
     public async Task<TrainingPlanActivityResponse?>
         AssignActivityToChildAsync(
@@ -176,6 +251,31 @@ public class TrainingPlanRepository : ITrainingPlanRepository
 
         if (child is null)
             return null;
+
+        // 2a. قالب لعبة جاهز: نستخدم نشاطه أو نعمله
+        if (request.ActivityId == Guid.Empty &&
+            !string.IsNullOrWhiteSpace(request.GameSlug))
+            {
+            // نفس شرط المعلم قبل ما نعمل أي نشاط جديد
+            if (child.TeacherId is null &&
+                !await _context.TrainingPlans.AnyAsync(
+                    x => x.ChildId == childId && x.SpecialistId == specialistId,
+                    cancellationToken))
+                {
+                throw new InvalidOperationException(
+                    "يجب تعيين معلم للطفل قبل إنشاء الخطة التدريبية.");
+                }
+
+            var templateActivityId = await EnsureGameTemplateActivityAsync(
+                specialistId,
+                request,
+                cancellationToken);
+
+            if (templateActivityId is null)
+                return null;
+
+            request.ActivityId = templateActivityId.Value;
+            }
 
         // 2. Validate activity
         var activity = await _context.Activities
@@ -276,6 +376,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
             Title = activity.Title,
             Description = activity.Description,
             IconUrl = activity.IconUrl,
+            Slug = activity.Slug,
             Type = activity.Type,
 
             Order = planActivity.Order,
@@ -369,6 +470,9 @@ public class TrainingPlanRepository : ITrainingPlanRepository
 
                 Title = x.Activity.Title,
                 IconUrl = x.Activity.IconUrl,
+                Description = x.Activity.Description,
+                Slug = x.Activity.Slug,
+                CategoryName = x.Activity.Category.Name,
                 Type = x.Activity.Type,
 
                 IsCompleted = x.IsCompleted
@@ -407,6 +511,7 @@ public class TrainingPlanRepository : ITrainingPlanRepository
             Title = planActivity.Activity.Title,
             Description = planActivity.Activity.Description,
             IconUrl = planActivity.Activity.IconUrl,
+            Slug = planActivity.Activity.Slug,
             Type = planActivity.Activity.Type,
 
             IsCompleted = planActivity.IsCompleted,
@@ -444,6 +549,97 @@ public class TrainingPlanRepository : ITrainingPlanRepository
                     })
                 .ToList()
             };
+        }
+
+    public async Task<bool> CompleteGameAsync(
+        Guid parentId,
+        Guid childId,
+        Guid planActivityId,
+        CompleteGameRequest request,
+        CancellationToken cancellationToken = default)
+        {
+        var planActivity = await _context.TrainingPlanActivities
+            .Include(x => x.TrainingPlan)
+            .Include(x => x.Activity)
+            .FirstOrDefaultAsync(
+                x =>
+                    x.Id == planActivityId &&
+                    x.TrainingPlan.ChildId == childId &&
+                    x.TrainingPlan.Child.ParentId == parentId &&
+                    x.Activity.Type == ActivityType.ألعاب &&
+                    !x.Activity.IsDeleted,
+                cancellationToken);
+
+        if (planActivity is null)
+            return false;
+
+        if (planActivity.IsCompleted)
+            throw new InvalidOperationException(
+                "تم إرسال نتيجة هذا النشاط مسبقًا.");
+
+        var total = request?.TotalCount;
+        var correct = request?.CorrectCount;
+
+        if (total is < 0 or > 1000 ||
+            correct is < 0 ||
+            request?.Score is < 0 or > 100 ||
+            (correct.HasValue && total.HasValue && correct > total) ||
+            request?.DurationSeconds is < 0 or > 86400)
+            throw new ArgumentException("نتيجة اللعبة غير صحيحة.");
+
+        var answers = request?.Answers ?? new List<GameRoundAnswerDto>();
+        if (answers.Count > 200 ||
+            answers.Any(a =>
+                a is null ||
+                string.IsNullOrWhiteSpace(a.Prompt) ||
+                a.Prompt.Length > 500 ||
+                a.ChildAnswer?.Length > 500 ||
+                a.CorrectAnswer?.Length > 500 ||
+                a.Attempts is < 0 or > 1000))
+            throw new ArgumentException("إجابات اللعبة غير صحيحة.");
+
+        planActivity.DurationSeconds = request?.DurationSeconds;
+        planActivity.GameAnswersJson = answers.Count == 0
+            ? null
+            : JsonSerializer.Serialize(answers.Select(a => new GameRoundAnswerDto
+                {
+                Prompt = a.Prompt.Trim(),
+                ChildAnswer = a.ChildAnswer?.Trim(),
+                CorrectAnswer = a.CorrectAnswer?.Trim(),
+                IsCorrect = a.IsCorrect,
+                Attempts = a.Attempts
+                }));
+
+        if (correct.HasValue && total is > 0)
+            {
+            planActivity.CorrectAnswers = correct.Value;
+            planActivity.WrongAnswers = total.Value - correct.Value;
+            planActivity.Score = request?.Score ?? (int)Math.Round(
+                correct.Value * 100.0 / total.Value,
+                MidpointRounding.AwayFromZero);
+            }
+        else
+            {
+            // لعبة بدون عدّ: النسبة من شاشة النهاية، أو 100% لإنهائها
+            planActivity.Score = request?.Score ?? 100;
+            }
+
+        planActivity.IsCompleted = true;
+        planActivity.CompletedAt = DateTime.UtcNow;
+
+        var allOtherActivitiesCompleted =
+            await _context.TrainingPlanActivities
+                .Where(x =>
+                    x.TrainingPlanId == planActivity.TrainingPlanId &&
+                    x.Id != planActivity.Id)
+                .AllAsync(x => x.IsCompleted, cancellationToken);
+
+        if (allOtherActivitiesCompleted)
+            planActivity.TrainingPlan.Status = TrainingPlanStatus.Completed;
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return true;
         }
 
     public async Task<bool> SubmitActivityAnswersAsync(
@@ -930,8 +1126,9 @@ public class TrainingPlanRepository : ITrainingPlanRepository
 
             Score = activity.Score,
 
-            CorrectAnswers = (int)activity.CorrectAnswers,
-            WrongAnswers = (int)activity.WrongAnswers,
+            // الألعاب بدون عدّ ليس لها أرقام: 0 بدل الخطأ
+            CorrectAnswers = activity.CorrectAnswers ?? 0,
+            WrongAnswers = activity.WrongAnswers ?? 0,
 
             IsCompleted = activity.IsCompleted,
             CompletedAt = activity.CompletedAt,
@@ -939,8 +1136,26 @@ public class TrainingPlanRepository : ITrainingPlanRepository
             Questions = questionResults
                 .OrderBy(q => activity.Activity.Questions
                     .First(x => x.Id == q.QuestionId).Order)
-                .ToList()
+                .ToList(),
+
+            DurationSeconds = activity.DurationSeconds,
+            GameAnswers = ReadGameAnswers(activity.GameAnswersJson)
             };
+        }
+
+    private static List<GameRoundAnswerDto> ReadGameAnswers(string? json)
+        {
+        if (string.IsNullOrWhiteSpace(json))
+            return new List<GameRoundAnswerDto>();
+        try
+            {
+            return JsonSerializer.Deserialize<List<GameRoundAnswerDto>>(json)
+                ?? new List<GameRoundAnswerDto>();
+            }
+        catch (JsonException)
+            {
+            return new List<GameRoundAnswerDto>();
+            }
         }
 
     }

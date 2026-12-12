@@ -21,4 +21,6 @@ public class AvailableActivityResponse
     public bool IsAssigned { get; set; }
 
     public int? QuestionCount { get; set; }
+
+    public string Slug { get; set; } = string.Empty;
     }

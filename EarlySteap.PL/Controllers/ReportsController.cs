@@ -16,6 +16,19 @@ public class ReportsController : ControllerBase
     }
 
 
+    // All reports written by specialists — Admin can read them, not edit or delete (2026-12-10).
+    [HttpGet("all")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> GetAllReports(
+        CancellationToken cancellationToken)
+    {
+        var reports =
+            await _reportRepository.GetAllReportsAsync(
+                cancellationToken);
+
+        return Ok(reports);
+    }
+
     [HttpGet("child/{childId:guid}")]
     public async Task<IActionResult> GetReportByChildId(
         Guid childId,

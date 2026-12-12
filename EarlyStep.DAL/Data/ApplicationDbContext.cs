@@ -13,7 +13,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
 
         }
 
-
+    //عشان تفهم الداتا بيس عند جدول اطفال بددي اعمل هاد الكود 
+    /* public DbSet يعني رةح على الداتا بيس اعملي جدول اسمه ChildrenChild ) للمودل (الكلاس الي اسمه 
+     * 
+     */
     public DbSet<Child> Children { get; set; }
 
     public DbSet<Activity> Activities { get; set; }
@@ -25,6 +28,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<InitialAssessmentConfig> InitialAssessmentConfigs { get; set; }
     public DbSet<InitialAssessmentSelectedQuestion> InitialAssessmentSelectedQuestions { get; set; }
     public DbSet<InitialAssessmentQuestionResult> InitialAssessmentQuestionResults { get; set; }
+    public DbSet<InitialAssessmentSelectedGame> InitialAssessmentSelectedGames { get; set; }
+    public DbSet<InitialAssessmentGameResult> InitialAssessmentGameResults { get; set; }
     public DbSet<PasswordResetCode> passwordRestCodes { get; set; }
 
     public DbSet<QuestionOption> QuestionOptions { get; set; }
@@ -42,13 +47,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
 
     public DbSet<TrainingPlanQuestionAnswer> TrainingPlanQuestionAnswers { get; set; }
 
+    public DbSet<ChildTeacherQuestion> ChildTeacherQuestions { get; set; }
+
     protected override void OnModelCreating(ModelBuilder builder)
         {
         base.OnModelCreating(builder);
 
         builder.ApplyConfigurationsFromAssembly(
             typeof(ApplicationDbContext).Assembly);
-
+        // entity == modle ==class
 
         builder.Entity<Child>()
             .HasOne(c => c.Parent)
@@ -83,6 +90,37 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .HasIndex(a => a.Slug)
             .IsUnique();
 
+
+        // ألعاب التقييم الأولي: لعبة واحدة مرة واحدة في كل تصنيف
+        builder.Entity<InitialAssessmentSelectedGame>()
+            .HasOne(g => g.InitialAssessmentConfig)
+            .WithMany(c => c.SelectedGames)
+            .HasForeignKey(g => g.InitialAssessmentConfigId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<InitialAssessmentSelectedGame>()
+            .Property(g => g.GameSlug)
+            .HasMaxLength(100)
+            .IsRequired();
+
+        builder.Entity<InitialAssessmentSelectedGame>()
+            .HasIndex(g => new { g.InitialAssessmentConfigId, g.GameSlug })
+            .IsUnique();
+
+        builder.Entity<InitialAssessmentGameResult>()
+            .HasOne(r => r.InitialAssessment)
+            .WithMany(a => a.GameResults)
+            .HasForeignKey(r => r.InitialAssessmentId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<InitialAssessmentGameResult>()
+            .Property(r => r.GameSlug)
+            .HasMaxLength(100)
+            .IsRequired();
+
+        builder.Entity<InitialAssessmentGameResult>()
+            .HasIndex(r => new { r.InitialAssessmentId, r.CategoryId, r.GameSlug })
+            .IsUnique();
 
         builder.Entity<InitialAssessment>()
             .HasOne(ia => ia.Child)
@@ -123,11 +161,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .WithMany(c => c.Reports)
             .HasForeignKey(r => r.ChildId)
             .OnDelete(DeleteBehavior.Cascade);
+
         builder.Entity<TrainingPlanQuestionAnswer>()
-            .HasOne(a => a.TrainingPlanActivity)
-            .WithMany(a => a.QuestionAnswers)
-            .HasForeignKey(a => a.TrainingPlanActivityId)
-            .OnDelete(DeleteBehavior.Restrict);
+       .HasOne(a => a.TrainingPlanActivity)
+       .WithMany(a => a.QuestionAnswers)
+       .HasForeignKey(a => a.TrainingPlanActivityId)
+       .OnDelete(DeleteBehavior.Cascade);
+
         builder.Entity<Report>()
             .HasOne(r => r.Specialist)
             .WithMany(u => u.ReportsCreated)
@@ -148,6 +188,25 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
             .WithMany()
             .HasForeignKey(f => f.TrainingPlanId)
             .OnDelete(DeleteBehavior.Restrict);
+        // أسئلة نعم/لا من الأخصائي لمعلم الطفل
+        builder.Entity<ChildTeacherQuestion>(q =>
+            {
+            q.Property(x => x.Text).HasMaxLength(300).IsRequired();
+            q.Property(x => x.TeacherNote).HasMaxLength(500);
+            q.HasOne(x => x.Child)
+                .WithMany()
+                .HasForeignKey(x => x.ChildId)
+                .OnDelete(DeleteBehavior.Cascade);
+            q.HasOne(x => x.Specialist)
+                .WithMany()
+                .HasForeignKey(x => x.SpecialistId)
+                .OnDelete(DeleteBehavior.Restrict);
+            q.HasOne(x => x.AnsweredBy)
+                .WithMany()
+                .HasForeignKey(x => x.AnsweredById)
+                .OnDelete(DeleteBehavior.Restrict);
+            q.HasIndex(x => new { x.ChildId, x.CreatedAt });
+            });
         builder.Entity<Conversation>()
             .HasOne(c => c.UserA)
             .WithMany(u => u.ConversationsAsSender)

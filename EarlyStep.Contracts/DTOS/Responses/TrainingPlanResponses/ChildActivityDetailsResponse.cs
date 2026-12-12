@@ -14,6 +14,9 @@ public class ChildActivityDetailsResponse
 
     public string? IconUrl { get; set; }
 
+    // مفتاح اللعبة بالكود (عشان تفتح اللعبة الصح)
+    public string? Slug { get; set; }
+
     public ActivityType Type { get; set; }
 
     public bool IsCompleted { get; set; }

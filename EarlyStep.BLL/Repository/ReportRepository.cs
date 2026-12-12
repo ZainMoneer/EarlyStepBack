@@ -18,7 +18,8 @@ public class ReportRepository : IReportRepository
         _context = context;
         }
 
-    public async Task<ReportResponse?> CreateReportAsync(
+    public async Task<ReportResponse?> 
+        CreateReportAsync(
         CreateReportRequest request,
         Guid specialistId,
         CancellationToken cancellationToken = default)
@@ -132,6 +133,27 @@ public class ReportRepository : IReportRepository
 
             CreatedAt = report.CreatedAt
             };
+        }
+
+    public async Task<List<ReportResponse>> GetAllReportsAsync(
+        CancellationToken cancellationToken = default)
+        {
+        return await _context.Reports
+            .AsNoTracking()
+            .OrderByDescending(r => r.CreatedAt)
+            .Select(r => new ReportResponse
+                {
+                Id = r.Id,
+                ChildId = r.ChildId,
+                ChildName = r.Child.FullName,
+                SpecialistId = r.SpecialistId,
+                SpecialistName = r.Specialist.FullName,
+                Title = r.Title,
+                Weaknesses = r.Weaknesses,
+                Recommendations = r.Recommendations,
+                CreatedAt = r.CreatedAt
+                })
+            .ToListAsync(cancellationToken);
         }
 
     public async Task<List<ReportResponse>> GetMyReportsAsync(

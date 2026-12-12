@@ -9,6 +9,10 @@ public interface IReportRepository
      Guid childId,
      CancellationToken cancellationToken = default);
 
+    // Every specialist's reports, newest first — Admin read-only list (2026-12-10).
+    Task<List<ReportResponse>> GetAllReportsAsync(
+        CancellationToken cancellationToken = default);
+
     Task<List<ReportResponse>> GetMyReportsAsync(
         Guid specialistId,
         CancellationToken cancellationToken = default);

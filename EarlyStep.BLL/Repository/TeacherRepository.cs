@@ -2,6 +2,7 @@
 using EarlyStep.Contracts.DTOS.Requests.TeacherRequests;
 using EarlyStep.Contracts.DTOS.Responses.TeacherResponses;
 using EarlyStep.DAL.Data;
+using EarlyStep.DAL.Model;
 using Microsoft.EntityFrameworkCore;
 
 namespace EarlyStep.BLL.Repository;
@@ -30,10 +31,35 @@ public class TeacherRepository : ITeacherRepository
                 f => f.TeacherId == teacherId,
                 cancellationToken);
 
+        // Per child: plan activities (cancelled plans left out) and completed ones. One query;
+        // the counts are worked out below.
+        var children = await _context.Children
+            .AsNoTracking()
+            .Where(c => c.TeacherId == teacherId)
+            .Select(c => new
+                {
+                Total = _context.TrainingPlanActivities.Count(a =>
+                    a.TrainingPlan.ChildId == c.Id &&
+                    a.TrainingPlan.Status != TrainingPlanStatus.Cancelled),
+                Completed = _context.TrainingPlanActivities.Count(a =>
+                    a.TrainingPlan.ChildId == c.Id &&
+                    a.TrainingPlan.Status != TrainingPlanStatus.Cancelled &&
+                    a.IsCompleted)
+                })
+            .ToListAsync(cancellationToken);
+
+        var allActivities = children.Sum(c => c.Total);
+        var completedActivities = children.Sum(c => c.Completed);
+
         return new TeacherDashboardResponse
             {
             TotalChildren = totalChildren,
-            TotalNotes = totalFeedbacks
+            TotalNotes = totalFeedbacks,
+            ChildrenActivePlan = children.Count(c => c.Total > 0 && c.Completed < c.Total),
+            ChildrenCompletedPlan = children.Count(c => c.Total > 0 && c.Completed == c.Total),
+            AveragePlanProgress = allActivities == 0
+                ? 0
+                : (int)Math.Round(completedActivities * 100.0 / allActivities)
             };
         }
 
@@ -49,7 +75,9 @@ public class TeacherRepository : ITeacherRepository
                 Id = c.Id,
                 FullName = c.FullName,
                 Age = c.Age,
-                Gender = c.Gender.ToString()
+                Gender = c.Gender.ToString(),
+                ParentName = c.Parent.FullName,
+                SpecialistName = c.Specialist != null ? c.Specialist.FullName : null
                 })
             .ToListAsync(cancellationToken);
         }

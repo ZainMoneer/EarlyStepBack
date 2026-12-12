@@ -243,7 +243,7 @@ public class SpecialistController : ControllerBase
             }
 
         var result =
-            await _specialistRepository.AssignTeacherToChildAsync(
+            await _specialistRepository.AssignOrChangeTeacherAsync(
                 specialistId,
                 request,
                 cancellationToken);
@@ -252,13 +252,13 @@ public class SpecialistController : ControllerBase
             {
             return BadRequest(new
                 {
-                message = "تعذر تعيين المعلم للأطفال."
+                message = "تعذر تعيين أو تغيير المعلم للأطفال."
                 });
             }
 
         return Ok(new
             {
-            message = "تم تعيين المعلم للأطفال بنجاح."
+            message = "تم تعيين أو تغيير المعلم للأطفال بنجاح."
             });
         }
 
